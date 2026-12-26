@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VaultIX</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F6F7F6;--surface:#FFFFFF;--ink:#14181A;--muted:#59625E;--line:#DDE1DF;--line-strong:#C6CDC9;
+  --accent:#0E5A47;--accent-hover:#0B4A3A;--on-accent:#FFFFFF;--star:#B8893B;--star-off:#D5DAD7;
+  --cab-front:#0E5A47;--cab-frame:#0B4C3C;--cab-top:#1B6D58;--cab-side:#083A2E;--cab-edge:#2B7E68;
+  --cab-in:#0A4335;--cab-floor:#0C4E3E;--cab-hole:#04211A;
+  --plate:#F6F7F6;--plate-ink:#14181A;--metal:#D3D9D6;--metal-dark:#98A39E;
+  --shade:rgba(20,24,26,.20);--card-shadow:0 1px 2px rgba(20,24,26,.06),0 10px 24px -8px rgba(20,24,26,.18);
+  --t1:#E3E8E5;--t2:#C2CDC7;--t3:#8FA199;--paper:#FBFBFA;--sand:#DCD3C2;--clay:#B7927A;--slate:#5E6E75;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  color-scheme:dark;
+  --bg:#101413;--surface:#171C1A;--ink:#EEF1EF;--muted:#9DA8A3;--line:#29302D;--line-strong:#3A4440;
+  --accent:#5FBF9E;--accent-hover:#74CBAD;--on-accent:#0B1512;--star:#D0A256;--star-off:#3A4440;
+  --cab-front:#1C6A55;--cab-frame:#155543;--cab-top:#2A7F68;--cab-side:#0F4335;--cab-edge:#3C957C;
+  --cab-in:#11493A;--cab-floor:#165745;--cab-hole:#061D17;
+  --plate:#E6EAE8;--plate-ink:#14181A;--metal:#C3CBC7;--metal-dark:#7F8B86;
+  --shade:rgba(0,0,0,.55);--card-shadow:0 1px 2px rgba(0,0,0,.3),0 12px 24px -8px rgba(0,0,0,.55);
+  --t1:#242B28;--t2:#36403C;--t3:#6F7F78;--paper:#E4E7E5;--sand:#A39A88;--clay:#8C6F5D;--slate:#46545A;
+}}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#101413;--surface:#171C1A;--ink:#EEF1EF;--muted:#9DA8A3;--line:#29302D;--line-strong:#3A4440;
+  --accent:#5FBF9E;--accent-hover:#74CBAD;--on-accent:#0B1512;--star:#D0A256;--star-off:#3A4440;
+  --cab-front:#1C6A55;--cab-frame:#155543;--cab-top:#2A7F68;--cab-side:#0F4335;--cab-edge:#3C957C;
+  --cab-in:#11493A;--cab-floor:#165745;--cab-hole:#061D17;
+  --plate:#E6EAE8;--plate-ink:#14181A;--metal:#C3CBC7;--metal-dark:#7F8B86;
+  --shade:rgba(0,0,0,.55);--card-shadow:0 1px 2px rgba(0,0,0,.3),0 12px 24px -8px rgba(0,0,0,.55);
+  --t1:#242B28;--t2:#36403C;--t3:#6F7F78;--paper:#E4E7E5;--sand:#A39A88;--clay:#8C6F5D;--slate:#46545A;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI Variable Display","Segoe UI",ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+svg{display:block}
+
+/* ---------- hero layout ---------- */
+.hero{position:relative;min-height:100dvh;max-width:1360px;margin:0 auto;padding:0 56px;display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);align-items:center;overflow:clip;overflow-clip-margin:40px}
+.brand{position:absolute;left:56px;top:36px;font-size:21px;font-weight:700;letter-spacing:-.02em}
+.brand b{font-weight:700;color:var(--accent)}
+h1{font-size:clamp(44px,5vw,72px);line-height:1.02;font-weight:600;letter-spacing:-.038em}
+h1 span{display:block;white-space:nowrap}
+.lede{margin-top:24px;max-width:25em;font-size:18px;line-height:1.55;color:var(--muted)}
+.cta{margin-top:36px;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);font-family:inherit;font-size:16px;font-weight:600;line-height:1;cursor:pointer;transition:background-color .16s ease,transform .14s var(--ease-out)}
+.cta svg{transition:transform .2s var(--ease-out)}
+.cta:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.cta:hover{background:var(--accent-hover)}.cta:hover svg{transform:translateX(3px)}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* ---------- stage ---------- */
+.stage{position:relative;height:min(100dvh,860px);min-height:600px;perspective:2600px;perspective-origin:50% 45%}
+.scene{position:absolute;left:54%;top:64%;width:0;height:0;transform-style:preserve-3d;pointer-events:none}
+.scene *{position:absolute}
+.g{width:0;height:0;transform-style:preserve-3d}
+.f{display:block}
+.ground{background:var(--shade);filter:blur(16px)}
+
+.plate{left:16px;top:15px;width:134px;height:30px;padding:0 9px;border-radius:2px;background:var(--plate);color:var(--plate-ink);font-size:13.5px;font-weight:600;line-height:30px;letter-spacing:-.005em;box-shadow:0 0 0 2px var(--metal-dark)}
+.plate i{right:9px;top:0;font-style:normal;font-weight:500;color:#59625E;font-variant-numeric:tabular-nums}
+.pull{left:50%;top:60px;width:72px;height:13px;margin-left:-36px;border-radius:2px 2px 7px 7px;background:var(--metal);box-shadow:inset 0 -4px 0 var(--metal-dark),0 3px 0 rgba(0,0,0,.22)}
+.cast{left:0;top:0;width:100%;height:50px;background:#03140F;opacity:0}
+.mark{left:20px;top:9px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.01em;color:#DCE7E2}
+.lock{right:18px;top:8px;width:18px;height:18px;border-radius:50%;background:var(--metal);box-shadow:inset 0 0 0 2px var(--metal-dark)}
+.lock::after{content:"";position:absolute;left:8px;top:4px;width:2px;height:10px;background:#14181A}
+
+/* ---------- bookmark card (native size 264 x 176) ---------- */
+.card{left:-132px;top:-88px;width:264px;height:176px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--card-shadow);overflow:hidden;backface-visibility:hidden}
+.card .th{left:0;top:0;width:100%;height:92px;border-bottom:1px solid var(--line);overflow:hidden;background:var(--t1)}
+.card .th svg{left:0;top:0;width:100%;height:100%}
+.card h3{left:16px;right:14px;top:103px;font-size:16.5px;line-height:22px;font-weight:600;letter-spacing:-.012em;white-space:nowrap}
+.card p{left:16px;right:16px;top:140px;font-size:12.5px;line-height:18px;color:var(--muted)}
+.card .st{right:15px;top:141px;height:16px;display:flex;gap:2px}
+.card .st *{position:static}
+.card .st svg{width:15px;height:15px;fill:var(--star-off)}
+.card .st .on{fill:var(--star)}
+.card.link .fav{left:16px;top:16px;width:34px;height:34px;border-radius:8px;background:var(--fav);color:#fff;font-size:17px;font-weight:700;line-height:34px;text-align:center}
+.card.link .dom{left:60px;top:23px;font-size:13px;line-height:20px;color:var(--muted)}
+.card.link h3{top:66px;white-space:normal;line-height:21px}
+
+/* ---------- search ---------- */
+.search{position:absolute;left:54%;top:9%;width:372px;height:52px;margin-left:-186px;display:flex;align-items:center;gap:12px;padding:0 16px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);font-size:16px;pointer-events:none}
+.search>svg{color:var(--muted);flex:none}
+.q{position:relative;flex:1;height:24px;line-height:24px}
+.q>*{position:absolute;left:0;top:0;white-space:nowrap}
+.ph{color:var(--muted);opacity:0}
+.caret{width:1.5px;height:20px;top:2px;background:var(--accent)}
+.hits{font-size:13px;color:var(--muted);white-space:nowrap}
+.replay{position:absolute;right:0;bottom:28px;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--muted);font-family:inherit;font-size:13px;font-weight:500;line-height:1;cursor:pointer;transition:color .16s ease,opacity .2s ease}
+.replay[data-busy]{opacity:0;pointer-events:none}
+@media (hover:hover) and (pointer:fine){.replay:hover{color:var(--ink)}}
+@media (prefers-reduced-motion:reduce){.replay{display:none}.cta,.cta svg{transition:none}}
+
+@media (max-width:1180px){.hero{padding:0 36px}.brand{left:36px}.search{width:320px;margin-left:-160px}}
+@media (max-width:899px){
+  .hero{display:block;padding:84px 24px 0;min-height:0}
+  .brand{left:24px;top:26px;font-size:20px}
+  h1{font-size:clamp(38px,11.6vw,60px)}
+  .lede{margin-top:16px;font-size:16.5px;line-height:1.5}
+  .cta{margin-top:24px}
+  .stage{height:456px;min-height:0;margin:24px -24px 0}
+  .search{left:24px;right:24px;top:0;width:auto;max-width:420px;height:46px;margin-left:0;font-size:15px}
+  .scene{left:52%;top:63%}
+  .replay{right:12px;bottom:4px}
+}
+@media (min-width:600px) and (max-width:899px){
+  .copy{text-align:center}.lede{margin-inline:auto}
+  .stage{max-width:480px;margin:28px auto 0}
+}
+</style>
+</head>
+<body>
+<main class="hero">
+  <div class="brand">Vault<b>IX</b></div>
+  <div class="copy">
+    <h1><span>Store smarter.</span><span>Find faster.</span></h1>
+    <p class="lede">Keep links, PDFs, images and videos in one private vault, filed by category and ready when you search.</p>
+    <button class="cta" type="button">Open Your Vault
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <div class="stage">
+    <div role="img" aria-label="Saved links, PDFs, images and videos are filed into a cabinet with a drawer for each category. A search for “grid” opens one drawer and brings up the matching PDF.">
+      <div class="scene" aria-hidden="true"></div>
+      <div class="search" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <div class="q"><span class="ph">Search your vault</span><span class="typed"></span><span class="caret"></span></div>
+        <span class="hits">1 result</span>
+      </div>
+    </div>
+    <button class="replay" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>Replay</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const stage = $('.stage'), scene = $('.scene'), replay = $('.replay');
+
+  /* ---------- geometry (scene units, origin = cabinet centre, y down) ---------- */
+  const W = 300, H = 334, D = 244, RAIL = 34, DH = 92, STEP = 98, BODY = 226;
+  const TILT = -26, TURN = -31;                       // camera
+  const CW = 264, CH = 176, SLOT = .47;               // card size, and its scale inside a drawer
+  const OPEN = [78, 152, 226], PULL = 98;            // stair-step opening, and the final pull
+  const FACE = D / 2;
+  const dy = i => -H / 2 + RAIL + DH / 2 + i * STEP;
+
+  const DRAWERS = ['Design', 'Development', 'Learning'];
+  /* d: drawer, x/z: slot, at: flight start, big/small: loose position in screen px [x, y, tilt] */
+  const CARDS = [
+    { t: 'Row security policies', dom: 'postgresql.org', ic: 'P', k: 'link', fav: '#3F5660', c: 1, s: 3, x: -66, z: -22, big: [-262, -172, -6], small: [-112, -78, -7], at: 640 },
+    { t: 'Kitchen moodboard', k: 'image', c: 0, s: 1, x: 66, z: -20, big: [-150, -330, 5], small: [-74, -166, 5], at: 800 },
+    { t: 'Linear algebra, lecture 4', k: 'video', c: 2, s: 2, x: -66, z: -24, big: [276, -168, 6], small: [112, -72, 6], at: 940 },
+    { t: 'Grid systems, chapter 2', k: 'pdf', c: 0, s: 3, x: -66, z: -20, big: [48, -346, -4], small: [74, -170, -5], at: 1070, hero: true },
+    { t: 'Thesis outline', k: 'pdf', c: 2, s: 3, x: 66, z: -24, big: [262, -18, -5], small: [116, 28, -5], at: 1190 },
+    { t: 'Typography', dom: 'en.wikipedia.org', ic: 'W', k: 'link', fav: '#7A5C48', c: 0, s: 2, x: 0, z: -48, big: [228, -304, 7], at: 1300 },
+    { t: 'Deploy walkthrough', k: 'video', c: 1, s: 1, x: 66, z: -22, big: [284, 134, 4], at: 1400 },
+  ];
+  const HERO = { big: [0, -282], small: [0, -147], w: { big: 268, small: 214 } };
+
+  /* ---------- thumbnails ---------- */
+  const TH = {
+    pdf: '<rect width="264" height="92" fill="var(--t1)"/><g transform="translate(66 14)"><rect width="132" height="100" fill="var(--paper)"/><path d="M12 12h50v7H12zM12 23h34v7H12z" fill="#14181A"/><path d="M12 42h32v44H12zM50 42h32v20H50zM88 42h32v44H88z" fill="#C2CDC7"/><path d="M50 66h32v20H50z" fill="#0E5A47"/></g>',
+    doc: '<rect width="264" height="92" fill="var(--t1)"/><g transform="translate(66 14)"><rect width="132" height="100" fill="var(--paper)"/><path d="M12 13h64v6H12z" fill="#14181A"/><path d="M12 30h108v3H12zM12 38h100v3H12zM12 46h106v3H12zM12 54h70v3H12zM12 68h108v3H12zM12 76h92v3H12z" fill="#A9B5AF"/></g>',
+    image: '<rect width="264" height="92" fill="var(--sand)"/><path d="M0 62h264v30H0z" fill="var(--clay)"/><path d="M36 20h54v42H36z" fill="var(--paper)" opacity=".75"/><path d="M152 62V38a18 18 0 0 1 36 0v24z" fill="var(--slate)"/><path d="M200 62l5-24h18l5 24z" fill="var(--paper)"/><path d="M212 38c-10-8-9-18-5-24 6 5 8 14 5 24zM213 38c2-10 9-15 17-16-1 8-7 15-17 16z" fill="#4C6B5C"/>',
+    video: '<rect width="264" height="92" fill="var(--slate)"/><path d="M0 92l70-46 48 30 52-42 94 58z" fill="#14181A" opacity=".28"/><circle cx="132" cy="46" r="19" fill="#fff"/><path d="M127 37.500l13 8.500-13 8.500z" fill="#14181A"/>',
+  };
+  const star = on => `<svg viewBox="0 0 24 24"${on ? ' class="on"' : ''}><path d="M12 2.600l2.900 5.900 6.500.9-4.700 4.600 1.100 6.500-5.800-3.100-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z"/></svg>`;
+
+  /* ---------- build ---------- */
+  const el = (cls, parent, css = '', html = '') => { const n = document.createElement('div'); n.className = cls; n.style.cssText = css; n.innerHTML = html; parent.append(n); return n; };
+  const face = (parent, w, h, tf, bg, extra = '', html = '') => el('f', parent, `left:${-w / 2}px;top:${-h / 2}px;width:${w}px;height:${h}px;transform:${tf};background:${bg};${extra}`, html);
+
+  const ground = face(scene, W + 10, D + 10, `translate3d(0,${H / 2}px,0) rotateX(90deg)`, '', ''); ground.classList.add('ground');
+  const reach = face(scene, W - 10, OPEN[2], `translate3d(0,${H / 2}px,${FACE + OPEN[2] / 2}px) rotateX(90deg)`, '', ''); reach.classList.add('ground');
+  face(scene, D, H, `translateX(${W / 2}px) rotateY(90deg)`, 'var(--cab-side)');
+  face(scene, W, D, `translateY(${-H / 2}px) rotateX(90deg)`, 'var(--cab-top)');
+  const holes = DRAWERS.map((_, i) => `<div style="left:9px;top:${RAIL + i * STEP}px;width:282px;height:${DH}px;background:var(--cab-hole)"></div>`).join('');
+  face(scene, W, H, `translateZ(${FACE}px)`, 'var(--cab-frame)', '', holes + '<div class="mark">VaultIX</div><div class="lock"></div>');
+
+  const drawers = DRAWERS.map((name, i) => {
+    const g = el('g', scene);
+    face(g, BODY, 62, `translate3d(-132px,9px,${-BODY / 2}px) rotateY(90deg)`, 'var(--cab-in)');
+    face(g, 264, BODY, `translate3d(0,40px,${-BODY / 2}px) rotateX(90deg)`, 'var(--cab-floor)');
+    face(g, BODY, 62, `translate3d(132px,9px,${-BODY / 2}px) rotateY(90deg)`, 'var(--cab-side)');
+    face(g, 282, 8, `translate3d(0,${-DH / 2}px,4px) rotateX(90deg)`, 'var(--cab-edge)');
+    face(g, 8, DH, `translate3d(141px,0,4px) rotateY(90deg)`, 'var(--cab-side)');
+    const n = CARDS.filter(c => c.c === i).length;
+    const f = face(g, 282, DH, 'translateZ(8px)', 'var(--cab-front)', '', `<div class="plate">${name}${Array.from({ length: n + 1 }, (_, k) => `<i style="opacity:${k === n ? 1 : 0}">${k}</i>`).join('')}</div><div class="pull"></div><div class="cast"></div>`);
+    return { g, counts: [...f.querySelectorAll('i')], cast: f.lastChild };
+  });
+
+  const cards = CARDS.map(c => {
+    const lift = el('g', scene), turn = el('g', lift);
+    const foot = `<p>${DRAWERS[c.c]}</p><div class="st">${star(1) + star(c.s > 1) + star(c.s > 2)}</div>`;
+    const art = c.t.startsWith('Thesis') ? TH.doc : TH[c.k];
+    const body = c.k === 'link'
+      ? `<div class="fav" style="--fav:${c.fav}">${c.ic}</div><div class="dom">${c.dom}</div><h3>${c.t}</h3>${foot}`
+      : `<div class="th"><svg viewBox="0 0 264 92" preserveAspectRatio="xMidYMid slice">${art}</svg></div><h3>${c.t}</h3>${foot}`;
+    return { c, lift, turn, node: el('card' + (c.k === 'link' ? ' link' : ''), turn, '', body) };
+  });
+
+  const typed = $('.typed'), caret = $('.caret'), ph = $('.ph'), hits = $('.hits'), lock = $('.lock');
+  typed.innerHTML = [...'grid'].map(ch => `<span>${ch}</span>`).join('');
+  const letters = [...typed.children];
+
+  /* ---------- timeline ---------- */
+  const OUT = 'cubic-bezier(.23,1,.32,1)', MOVE = 'cubic-bezier(.77,0,.175,1)', SLIDE = 'cubic-bezier(.32,.72,0,1)';
+  const END = 4700, small = matchMedia('(max-width:899px)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const rad = Math.PI / 180;
+  /* screen space -> scene space, so loose cards can be placed where the viewer sees them */
+  const toScene = ([x, y, z], k) => {
+    x /= k; y /= k; z /= k;
+    const a = -TILT * rad, b = -TURN * rad;
+    const y1 = y * Math.cos(a) - z * Math.sin(a), z1 = y * Math.sin(a) + z * Math.cos(a);
+    return [x * Math.cos(b) + z1 * Math.sin(b), y1, -x * Math.sin(b) + z1 * Math.cos(b)];
+  };
+  const r = n => Math.round(n * 100) / 100;
+  const liftTo = y => `translateY(${r(y)}px)`;
+  const turnTo = (x, z, facing, tilt, s) => `translate3d(${r(x)}px,0,${r(z)}px) rotateY(${facing ? -TURN : 0}deg) rotateX(${facing ? -TILT : 0}deg) rotateZ(${tilt}deg) scale(${r(s * 100) / 100})`;
+
+  let anims = [], clock;
+  /* steps: [time, value, easing into this value]. The resting CSS is always the last value. */
+  function track(node, prop, steps) {
+    node.style[prop] = steps[steps.length - 1][1];
+    const frames = [];
+    steps.forEach(([t, v], i) => frames.push({ offset: t / END, [prop]: v, easing: steps[i + 1]?.[2] || 'linear' }));
+    if (steps[0][0] > 0) frames.unshift({ offset: 0, [prop]: steps[0][1] });
+    const last = steps[steps.length - 1];
+    if (last[0] < END) frames.push({ offset: 1, [prop]: last[1] });
+    if (!calm.matches) { const a = node.animate(frames, { duration: END, fill: 'none' }); a.pause(); anims.push(a); }
+  }
+  const HOLD = 'steps(1,end)';
+
+  function build() {
+    anims.forEach(a => a.cancel()); anims = [];
+    const m = small.matches, size = m ? 'small' : 'big';
+    const k = m ? .56 : Math.min(1, stage.clientWidth / 720, stage.clientHeight / 860);
+    scene.style.transform = `scale3d(${k},${k},${k}) rotateX(${TILT}deg) rotateY(${TURN}deg)`;
+    const spread = m ? 1 : k, loose = (m ? .44 : .6 * spread) / k;
+
+    drawers.forEach(({ g }, i) => {
+      const at = z => `translate3d(0,${dy(i)}px,${FACE + z}px)`;
+      const s = [[240 + (2 - i) * 70, at(0)], [860 + (2 - i) * 50, at(OPEN[i]), SLIDE], [2390, at(OPEN[i])], [2990, at(0), MOVE]];
+      if (i === 0) s.push([3640, at(0)], [4100, at(PULL), SLIDE]);
+      track(g, 'transform', s);
+    });
+    const under = z => `translate3d(0,${H / 2}px,${FACE - OPEN[2] / 2 + z}px) rotateX(90deg)`;
+    track(reach, 'transform', [[240, under(0)], [860, under(OPEN[2]), SLIDE], [2390, under(OPEN[2])], [2990, under(0), MOVE]]);
+
+    /* the open drawer shades the one below it */
+    track(drawers[1].cast, 'opacity', [[3640, 0], [4100, .34, SLIDE]]);
+    cards.forEach(({ c, lift, turn, node }, i) => {
+      const p = c[size]; node.style.display = p ? '' : 'none';
+      const slotY = dy(c.c) + 39 - CH * SLOT / 2, slotZ = z => FACE + z + c.z;
+      const [px, py, tilt] = p || [0, 0, 0];
+      const a = toScene([px * spread, py * spread, 300], k), far = toScene([px * spread * 1.12, py * spread * 1.12 + 10, 300], k);
+      const t = c.at, land = t + 820, over = Math.min(slotY - (c.c ? 193 : 110), a[1]);
+      const inn = i * 34;
+      const y = [[inn, liftTo(far[1])], [inn + 460, liftTo(a[1]), OUT], [t, liftTo(a[1])], [t + 400, liftTo(over), 'cubic-bezier(.45,0,.55,1)'], [land, liftTo(slotY), 'cubic-bezier(.6,0,.2,1)']];
+      const x = [[inn, turnTo(far[0], far[2], 1, tilt, loose)], [inn + 460, turnTo(a[0], a[2], 1, tilt, loose), OUT], [t, turnTo(a[0], a[2], 1, tilt, loose)], [t + 560, turnTo(c.x, slotZ(OPEN[c.c]), 0, 0, SLOT), MOVE], [2390, turnTo(c.x, slotZ(OPEN[c.c]), 0, 0, SLOT)], [2990, turnTo(c.x, slotZ(0), 0, 0, SLOT), MOVE]];
+      if (c.c === 0) {
+        x.push([3640, turnTo(c.x, slotZ(0), 0, 0, SLOT)], [4100, turnTo(c.x, slotZ(PULL), 0, 0, SLOT), SLIDE]);
+        if (c.hero) {
+          const [hx, hy] = HERO[size], h = toScene([hx, hy * (m ? 1 : k), 300], k), s = HERO.w[size] / CW / k * (1 - 300 / 2600);
+          x.push([END, turnTo(h[0], h[2], 1, 0, s), 'cubic-bezier(.45,0,.1,1)']);
+          y.push([3860, liftTo(slotY)], [END - 40, liftTo(h[1]), 'cubic-bezier(.45,0,.1,1)']);
+        }
+      }
+      track(lift, 'transform', y); track(turn, 'transform', x);
+      track(node, 'opacity', [[inn, 0], [inn + 260, 1, OUT]]);
+    });
+    /* the count on each label changes as a card lands */
+    drawers.forEach(({ counts }, i) => {
+      const lands = cards.filter(({ c }) => c.c === i && c[size]).map(({ c }) => c.at + 640).sort((a, b) => a - b);
+      counts.forEach((n, j) => {
+        if (j > lands.length) { n.style.opacity = 0; return; }
+        const s = []; if (j) s.push([lands[j - 1] - 1, 0], [lands[j - 1], 1, HOLD]); else s.push([0, 1]);
+        if (j < lands.length) s.push([lands[j] - 1, 1], [lands[j], 0, HOLD]);
+        track(n, 'opacity', s);
+      });
+    });
+
+    track(lock, 'transform', [[2930, 'rotate(0deg)'], [3110, 'rotate(90deg)', OUT], [3590, 'rotate(90deg)'], [3730, 'rotate(0deg)', OUT]]);
+    const keys = [3200, 3310, 3395, 3520];
+    letters.forEach((n, i) => track(n, 'opacity', [[keys[i] - 1, 0], [keys[i], 1, HOLD]]));
+    const stops = [0, ...letters.map(n => n.offsetLeft + n.offsetWidth + 1)];
+    const cs = [[0, `translateX(0px)`]]; keys.forEach((t, i) => cs.push([t - 1, `translateX(${stops[i]}px)`], [t, `translateX(${stops[i + 1]}px)`, HOLD]));
+    track(caret, 'transform', cs);
+    track(caret, 'opacity', [[3060, 0], [3110, 1, OUT], [4300, 1], [4460, 0, OUT]]);
+    track(ph, 'opacity', [[keys[0] - 1, 1], [keys[0], 0, HOLD]]);
+    track(hits, 'opacity', [[3620, 0], [3780, 1, OUT]]);
+  }
+
+  function play() {
+    build();
+    clearTimeout(clock);
+    if (calm.matches) return;
+    replay.dataset.busy = '';
+    /* hold the opening pose until it has been painted, so a slow first paint cannot eat the start */
+    const run = anims;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (run === anims) run.forEach(a => a.play()); }));
+    anims[0].finished.then(() => { delete replay.dataset.busy; }, () => {});
+  }
+  replay.addEventListener('click', play);
+  const settle = () => { build(); anims.forEach(a => a.finish()); delete replay.dataset.busy; };
+  small.addEventListener('change', settle); calm.addEventListener('change', settle);
+  const box = () => stage.clientWidth + 'x' + stage.clientHeight;
+  let was = box(); addEventListener('resize', () => { if (box() !== was) { was = box(); clearTimeout(clock); clock = setTimeout(settle, 150); } });
+
+  window.introSeek = ms => { build(); anims.forEach(a => { a.pause(); a.currentTime = Math.min(ms, END - .01); }); };
+  play();
+})();
+</script>
+<script>
+// Lets the report page beside this file jump to a moment, replay, or change theme.
+addEventListener("message",e=>{const d=e.data||{};if(e.source!==parent)return
+if(typeof d.seek==="number")introSeek(d.seek);if(d.play)document.querySelector(".replay").click()
+if(d.theme==="light"||d.theme==="dark"){document.documentElement.dataset.theme=d.theme}})
+</script>
+</body>
+</html>

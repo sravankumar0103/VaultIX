@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>VaultIX UI/UX audit</title>
+<meta name="claude:search" content="A UI/UX audit report and redesign proposal for a bookmark vault web app. It opens with a live mock-up of the proposed bookmarks screen and homepage that can be switched between three colour palettes, light and dark, then lists findings, design rules, a page by page plan, tools and decisions. Calm, ledger-like look with one accent colour.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151918);--soft:light-dark(#EDEFEE,#101413);--ink:light-dark(#14181A,#ECEFED);--mut:light-dark(#525B58,#A9B2AE);--line:light-dark(#DDE1DF,#313836);--acc:light-dark(#0E5A47,#5FBF9E);--bad:light-dark(#B3261E,#F28B82)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0}h1{font-size:clamp(32px,4.4vw,50px);line-height:1.06;letter-spacing:-.02em;font-weight:600;max-width:21ch}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-.015em;font-weight:600;max-width:26ch}h3{font-size:18px;line-height:1.35;font-weight:600}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}section{padding-block:clamp(40px,5vw,72px)}
+.soft{background:var(--soft)}.lead{color:var(--mut);max-width:68ch;margin-top:14px}section>.w>.lead{margin-bottom:28px}
+header{background:#0E5A47;color:#fff;padding-block:clamp(28px,4vw,52px) 190px}header .lead{color:#D5E6E0;font-size:17px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}nav .w{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:12px 10px;color:var(--mut);text-decoration:none;font-size:14px;font-weight:500}nav a:hover{color:var(--ink)}
+a{color:var(--acc)}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* mock-up */
+.stage{margin-top:-160px}.ctl{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:12px}
+.seg{display:flex;background:#0A4637;border-radius:8px;padding:3px}.seg button{min-height:44px;padding:0 14px;border:0;border-radius:6px;background:none;color:#fff;font:500 14px/1 inherit;font-family:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#14181A}.seg button:focus-visible{outline-color:#fff}
+.mock{container-type:inline-size;background:var(--g);color:var(--i);border:1px solid var(--l);border-radius:12px;overflow:hidden;box-shadow:0 16px 48px rgb(0 0 0/.18);font-size:14px;line-height:20px}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:590px}.side{border-right:1px solid var(--l);padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{font-size:18px;font-weight:600;letter-spacing:-.01em;padding:0 10px 14px}.it{display:flex;gap:10px;align-items:center;height:36px;padding:0 10px;border-radius:6px;color:var(--m);font-weight:500}.it b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+.it.on{background:var(--t);color:var(--a);font-weight:600}.sp{margin-top:auto}
+.main{padding:20px 32px}.top{display:flex;align-items:center;gap:12px}.top strong{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em}.top span:not(.btn){color:var(--m);font-size:15px}
+.btn{background:var(--a);color:var(--o);border-radius:6px;height:36px;padding:0 14px;display:inline-flex;align-items:center;font-weight:500;white-space:nowrap}.top .btn{margin-left:auto}.top strong{white-space:nowrap}.btn.s{background:var(--f);color:var(--i);border:1px solid var(--k)}
+.tool{display:flex;gap:8px;margin:16px 0 8px}.fld{flex:1;max-width:380px;height:40px;border:1px solid var(--k);background:var(--f);border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--m)}
+.r{display:grid;grid-template-columns:28px minmax(0,1fr) 72px 60px 64px;gap:14px;align-items:center;height:48px;border-bottom:1px solid var(--l)}.r.h{height:32px;color:var(--m);font-size:12px;font-weight:500}
+.r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}.r .n i{font-style:normal;font-weight:400;font-size:12px;color:var(--m);margin-left:10px}.r>:nth-child(n+3){font-size:13px;color:var(--m);white-space:nowrap}
+.fi{width:28px;height:28px;border:1px solid var(--l);background:var(--f);border-radius:6px;display:grid;place-items:center;color:var(--m)}.fi svg,.it svg,.fld svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.st{color:var(--p)!important;letter-spacing:1px}.st u{color:var(--k);text-decoration:none}
+@container(max-width:720px){.top strong{font-size:20px}.top{gap:8px}.app{grid-template-columns:1fr}.side{display:none}.main{padding:14px 16px}.r{grid-template-columns:28px minmax(0,1fr) auto;height:64px}.r>:nth-child(3),.r>:nth-child(5){display:none}.r .n i{display:block;margin:0}.r.h{display:none}.lh nav,.lh .hn{display:none!important}.lg{grid-template-columns:1fr!important;padding:28px 16px 0!important}.lg .big{font-size:34px!important;line-height:39px!important}}
+.lh{display:flex;align-items:center;gap:24px;height:64px;padding:0 32px;border-bottom:1px solid var(--l);font-weight:500}.lh .brand{padding:0}.lh .hn{color:var(--m)}.lh .btn{margin-left:auto}
+.lg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;padding:56px 0 0 40px;align-items:start;min-height:525px}.big{font-size:42px;line-height:47px;letter-spacing:-.02em;font-weight:600}.lg p{font-size:17px;line-height:27px;color:var(--m);margin:16px 0 22px}
+.pic{border:1px solid var(--l);border-right:0;border-radius:10px 0 0 0;background:var(--f);padding:12px 18px;height:100%}.pic .r{grid-template-columns:28px minmax(0,1fr) 60px}
+.now img{width:100%;display:block}.cap{font-size:14px;color:var(--mut);margin-top:10px}
+/* report */
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:36px 48px}.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:32px 40px}
+.bar{display:grid;grid-template-columns:170px 1fr 44px;gap:12px;align-items:center;padding:7px 0}.bar div{height:14px;background:var(--line);border-radius:2px}.bar div i{display:block;height:100%;background:var(--acc);border-radius:2px}.bar .lo i{background:var(--bad)}.bar b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.f{border-top:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:8px 40px}.f p{color:var(--mut)}.f p+p{margin-top:8px;color:var(--ink)}
+img{max-width:100%;border-radius:8px;border:1px solid var(--line);display:block}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:11px 16px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600}.scroll{overflow-x:auto}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0}.sw div{padding:44px 12px 10px;font-size:13px;line-height:1.35;border:1px solid var(--line);margin:-1px 0 0 -1px}
+ol,ul{padding-left:20px}li{margin:7px 0}.do{background:#0E5A47;color:#fff}.do .lead{color:#D5E6E0}.do li{margin:14px 0;max-width:74ch}.do strong{display:block}
+@media(max-width:700px){header{padding-bottom:300px}.stage{margin-top:-276px}.f{grid-template-columns:1fr}.bar{grid-template-columns:120px 1fr 40px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-weight:600}}
+</style></head><body>
+<header><div class="w"><h1>VaultIX works well, but it looks like a template</h1>
+<p class="lead">The purple glow, glass panels and oversized spacing are the main reasons it reads as <span style="white-space:nowrap">AI-made</span>. The fix is one calm colour, one good font, tighter rows and real product screens. Nothing in the app has been changed. Try the proposal below in three colours.</p></div></header>
+<div class="w stage"><div class="ctl">
+<div class="seg" id="view"><button aria-pressed="true" data-v="app">Bookmarks</button><button aria-pressed="false" data-v="home">Homepage</button><button aria-pressed="false" data-v="now">Today</button></div>
+<div class="seg" id="pal"><button aria-pressed="true" data-v="green">Green</button><button aria-pressed="false" data-v="navy">Navy</button><button aria-pressed="false" data-v="burg">Burgundy</button></div>
+<div class="seg" id="mode"><button aria-pressed="true" data-v="0">Light</button><button aria-pressed="false" data-v="1">Dark</button></div></div>
+<div class="mock" id="mock"></div><p class="cap">This is a drawing of the proposal with sample bookmarks, not the real app. “Today” shows the current screen.</p></div>
+<nav aria-label="Sections"><div class="w"><a href="#scores">Scores</a><a href="#problems">Problems</a><a href="#system">Colours and type</a><a href="#pages">Page plan</a><a href="#tools">Tools</a><a href="#order">Build order</a><a href="#decide">Your decisions</a></div></nav>
+
+<section id="scores"><div class="w g2"><div><h2>The behaviour is solid. The look and the claims are weak</h2><p class="lead">Scores out of 10 are a reviewer’s judgement from the code and screenshots, not a measured test.</p><h3 style="margin-top:24px">Keep these</h3><ul><li>Four views, with view and sort saved to the account</li><li>Instant updates that undo themselves if a save fails</li><li>The PDF and video viewer</li><li>Typed confirmation before deleting an account</li><li>Theme loading without a flash</li></ul></div><div id="bars"></div></div></section>
+
+<section class="soft" id="problems"><div class="w"><h2>What to fix, most important first</h2><p class="lead">Each point was found in the code or the screenshots.</p><div id="finds"></div>
+<div class="g2" style="margin-top:36px"><figure style="margin:0"><img src="now-d-landing-2.jpg" alt="Current homepage section with two bookmark rows overlapping" loading="lazy"><figcaption class="cap">Homepage today: the sample rows cross over each other mid-animation, and the shield box is cut off.</figcaption></figure><figure style="margin:0"><img src="now-d-modal.jpg" alt="Current new bookmark dialog" loading="lazy"><figcaption class="cap">New bookmark dialog today: half the space is a slogan in white on pale lilac.</figcaption></figure></div></div></section>
+
+<section id="system"><div class="w"><h2>One accent colour, one font, one set of sizes</h2><p class="lead">I recommend the green palette. All text colours were calculated to meet the 4.5:1 readability standard, and controls 3:1.</p><div id="pals" class="g3"></div>
+<div class="g3" style="margin-top:44px"><div><h3>Font: Schibsted Grotesk</h3><p class="lead">Free to use, built for a newspaper, and less common than Inter or Geist. This page is set in it. Today the app loads no font, so it looks different on each computer. It covers Latin letters only, so titles in other scripts use the device’s font.</p></div>
+<div><h3>Sizes</h3><ul><li>Homepage headline 56, page title 26, section 18</li><li>Body 15, buttons and menu 14, small details 12</li><li>Nothing under 12. Today 13 sizes are used in the dashboard, some as small as 7</li><li>Phone inputs 16, so iPhones don’t zoom</li></ul></div>
+<div><h3>Spacing and shape</h3><ul><li>Spacing: 4, 8, 12, 16, 24, 32, 48, 64, 96</li><li>Corners: 4 chip, 6 button, 10 card, 14 dialog</li><li>Thin borders on the page; shadows only on menus and dialogs</li><li>Movement 120 to 220 ms, no hover lift</li></ul></div></div>
+<h3 style="margin-top:44px">Never use these again</h3><p class="lead">Purple gradients, coloured glows, glass blur, tiny spaced capitals, “01, 02, 03” labels, a two-colour logo word, icons in tinted squares, endless looping motion, and words like “Intelligent Insights” or “Growth Velocity”. Also avoid the newer AI look: cream background, serif headings and rust.</p></div></section>
+
+<section class="soft" id="pages"><div class="w"><h2>What changes on each page</h2><div class="scroll" style="margin-top:20px"><table class="stack"><thead><tr><th style="width:17%">Page</th><th>Proposed</th><th style="width:33%">Why</th></tr></thead><tbody id="pt"></tbody></table></div></div></section>
+
+<section id="tools"><div class="w"><h2>Four references are worth using. The app needs no new package</h2><p class="lead">All are downloaded in D:\sravankumar\tools\uiux-refs, outside the project. None is installed or switched on, because several run scripts automatically.</p><div class="scroll"><table class="stack"><thead><tr><th style="width:26%">Repo</th><th style="width:14%">Licence</th><th style="width:20%">Verdict</th><th>Reason</th></tr></thead><tbody id="tt"></tbody></table></div></div></section>
+
+<section class="soft" id="order"><div class="w"><h2>Build in five steps, each reviewed on its own</h2><ol style="margin-top:20px;max-width:76ch" id="steps"></ol>
+<h3 style="margin-top:32px">Protect while building</h3><p class="lead">Private file links, removing files on delete, undo on a failed save, the sign-in check, the saved theme, live sync, the PDF viewer, and the analytics PDF export, which has its background colours fixed in code.</p>
+<h3 style="margin-top:28px">Not checked</h3><p class="lead">Real phones, screen readers, keyboard-only use, tablet widths, very long titles and very large vaults. Priority, Archived, List and error screens were judged from code only.</p></div></section>
+
+<section class="do" id="decide"><div class="w"><h2>Seven things only you can decide</h2><p class="lead">My suggestion comes first in each.</p><ol id="dec"></ol></div></section>
+
+<script>{
+const $=i=>document.getElementById(i)
+const P={green:[{g:'#F6F7F6',f:'#FFFFFF',l:'#DDE1DF',k:'#7B8582',i:'#14181A',m:'#525B58',a:'#0E5A47',o:'#FFFFFF',t:'#E3EEEA',p:'#A67526'},{g:'#151918',f:'#1C2120',l:'#313836',k:'#7A8682',i:'#ECEFED',m:'#A9B2AE',a:'#5FBF9E',o:'#0C1F19',t:'#1F3831',p:'#D9B25F'}],
+navy:[{g:'#F5F6F8',f:'#FFFFFF',l:'#DBDFE6',k:'#788290',i:'#131A24',m:'#4F5969',a:'#1F3F6E',o:'#FFFFFF',t:'#E4EAF3',p:'#A67526'},{g:'#14181F',f:'#1B2029',l:'#303744',k:'#7A8597',i:'#ECEEF2',m:'#A8B0BD',a:'#8FB2E3',o:'#0E1A2B',t:'#223149',p:'#D9B25F'}],
+burg:[{g:'#F5F5F4',f:'#FFFFFF',l:'#DEDEDC',k:'#7F7F7D',i:'#191817',m:'#565452',a:'#7A2233',o:'#FFFFFF',t:'#F3E6E8',p:'#A67526'},{g:'#191818',f:'#212020',l:'#373535',k:'#858281',i:'#F0EEED',m:'#B3AFAD',a:'#E0A0AB',o:'#2B0F15',t:'#40272C',p:'#D9B25F'}]}
+const I={link:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',file:'<path d="M14 2H6v20h12V6zM14 2v4h4M9 13h6M9 17h6"/>',video:'<path d="M3 5h18v14H3zM10 9l5 3-5 3z"/>',image:'<path d="M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5"/>',grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.300l-5.500 2.900 1-6.200L3 9.600l6.200-.900z"/>',folder:'<path d="M3 5h6l2 3h10v11H3z"/>',box:'<path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>',find:'<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5"/>'}
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`,st=n=>'★'.repeat(n)+(n<3?'<u>'+'☆'.repeat(3-n)+'</u>':'')
+const D=[['Next.js App Router guide','nextjs.org','link','Link',3,'12 Dec'],['Flat lease 2026.pdf','Your file','file','File',3,'11 Dec'],['Array.prototype.reduce','developer.mozilla.org','link','Link',2,'9 Dec'],['Kitchen measurements.jpg','Your file','image','File',1,'6 Dec'],['How databases index text','youtube.com','video','Link',2,'4 Dec'],['Row Level Security','supabase.com','link','Link',3,'2 Dec'],['Project walkthrough.mp4','Your file','video','File',2,'28 Nov'],['Design notes for the vault','docs.google.com','link','Link',3,'24 Nov']]
+const row=d=>`<div class="r"><span class="fi">${ic(d[2])}</span><span class="n">${d[0]}<i>${d[1]}</i></span><span>${d[3]}</span><span class="st" aria-label="${d[4]} of 3 stars">${st(d[4])}</span><span>${d[5]}</span></div>`
+const app=()=>`<div class="app"><div class="side"><div class="brand">VaultIX</div>${[['grid','All bookmarks',28,1],['star','Priority',9],['folder','Categories',''],['box','Archived',4],['chart','Analytics','']].map(x=>`<div class="it ${x[3]?'on':''}">${ic(x[0])}${x[1]}<b>${x[2]}</b></div>`).join('')}<div class="it sp">${ic('user')}Account</div></div><div class="main"><div class="top"><strong>All bookmarks</strong><span>28</span><span class="btn">New bookmark</span></div><div class="tool"><div class="fld">${ic('find')}Search titles, sites and tags</div><span class="btn s" style="height:40px">Newest</span></div><div class="r h"><span></span><span>Title</span><span>Type</span><span>Priority</span><span>Saved</span></div>${D.map(row).join('')}</div></div>`
+const home=()=>`<div class="lh"><div class="brand">VaultIX</div><span class="hn">Features</span><span class="hn">Privacy</span><span class="btn s">Sign in</span></div><div class="lg"><div><div class="big">Keep every link, PDF and video in one place.</div><p>Save it with a note, give it a priority, and find it again by title, site or tag.</p><span class="btn" style="height:44px">Continue with Google</span></div><div class="pic">${D.slice(0,7).map(d=>`<div class="r"><span class="fi">${ic(d[2])}</span><span class="n">${d[0]}<i>${d[1]}</i></span><span class="st">${st(d[4])}</span></div>`).join('')}</div></div>`
+const S={view:'app',pal:'green',mode:'0'}
+const draw=()=>{const m=$('mock');for(const[k,v]of Object.entries(P[S.pal][+S.mode]))m.style.setProperty('--'+k,v);m.className='mock'+(S.view==='now'?' now':'');m.innerHTML=S.view==='app'?app():S.view==='home'?home():`<img src="now-d-dash-${+S.mode?'dark':'light'}.jpg" alt="The current bookmarks screen">`}
+for(const k in S)$(k).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[k]=b.dataset.v;for(const x of $(k).children)x.setAttribute('aria-pressed',x===b);draw()})
+draw()
+$('bars').innerHTML=[['Homepage honesty',2],['Homepage first look',3],['Homepage on phone',4],['Sign-in',5],['All bookmarks',5],['Categories',3],['Priority',3],['Archived',5],['Analytics',3],['Account',5],['New bookmark',3]].map(([n,v])=>`<div class="bar"><span>${n}</span><div class="${v<4?'lo':''}"><i style="width:${v*10}%"></i></div><b>${v}/10</b></div>`).join('')
+$('finds').innerHTML=[
+['The homepage promises things the app doesn’t do','It says “Fully private and encrypted… only you can access”. The app has no encryption of its own, and you as admin can read the data. “Intelligent indexing” is a few site rules plus words from the title. The welcome email repeats the encryption claim.','Rewrite the copy to what is true. Do this even if you skip the redesign.'],
+['Visitors wait for the video before they see a button','The main button appears near the end of an 8-second video. There is no menu and no sign-in link.','Show headline and button at once. The intro report covers this.'],
+['Purple glow and glass everywhere','Purple appears about 100 times in 17 dashboard files, with 20 coloured shadows. The homepage has 32 looping animations.','One accent colour, plain surfaces, no loops.'],
+['Too little fits on the screen','A laptop shows 8 bookmarks. A phone shows one, starting halfway down.','Use rows by default: about 15 on a laptop and 10 on a phone. Keep cards as a choice.'],
+['Form boxes vanish in the light theme','Their border is almost white on white, with a contrast of 1.00:1.','A visible border on every field.'],
+['Priority and Categories don’t do what their names say','Priority opens on “All”, which includes every bookmark with a star. Categories only splits links from files. Tags are created but never shown.','Open Priority on High. Group by type, site and tag.'],
+['Some messages mislead','A search with no match says your vault is empty. If Analytics fails to load, it shows zeros. If saving a new bookmark fails, what you typed is lost.','Separate messages for each case, and keep the typed text.'],
+['Footer links go nowhere','Privacy, Terms, Help and the others all point to “#”.','Write the real Privacy and Terms pages, and remove the rest.'],
+['Hard to read or use for some people','White on the purple button is about 4:1, below the 4.5:1 standard. Row buttons are 32 px, small for a thumb. Keyboard focus can leave an open dialog.','Fixed by the new colours, 44 px touch targets and a proper dialog focus lock.']
+].map(f=>`<div class="f"><h3>${f[0]}</h3><div><p>${f[1]}</p><p>${f[2]}</p></div></div>`).join('')
+$('pals').innerHTML=[['green','Green: recommended','Calm and trustworthy, like a ledger. “Success” messages use a separate olive with an icon.'],['navy','Navy','The safest choice, but many SaaS products are already blue.'],['burg','Burgundy','The most distinctive, like a bound book. Delete buttons need care, because red is close by.']].map(([k,t,d])=>`<div><h3>${t}</h3><p class="lead" style="margin:6px 0 14px">${d}</p>${P[k].map(c=>`<div class="sw">${[['g','Background'],['a','Accent'],['i','Text']].map(([x,n])=>`<div style="background:${c[x]};color:${x==='g'?c.i:x==='a'?c.o:c.g}">${n}<br>${c[x]}</div>`).join('')}</div>`).join('')}</div>`).join('')
+const tr=a=>a.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')
+$('pt').innerHTML=tr([
+['Homepage','Header with sign-in. Headline, button and the intro animation. Then five short sections with real screens: save, organise, find, analytics, privacy.','The technical feature grid and invented graphics explain nothing to a visitor.'],
+['Sign-in','One 400 px column, one heading, Google’s standard button. Ask for a name only on new accounts.','Returning users can be shown “Create your account” now.'],
+['Menu and frame','Fixed 232 px sidebar with a thin line, 36 px items, tinted active item.','The floating card and glowing pill take space and attention.'],
+['All bookmarks','Title and count, one search row, 48 px rows (64 px on phones). One “more” button per row on phones.','The list should start near the top.'],
+['Categories','List of types, sites and tags with counts beside the same rows.','Uses the tags the app already makes.'],
+['Priority','High, Normal, Low, All, with counts. Opens on High.','Gives the page a reason to exist.'],
+['Archived','Same rows, with Restore as the visible action.','Consistent, with its own empty message.'],
+['Analytics','Three numbers in one strip, weekly bars, sorted category bars.','90 daily spikes and an axis showing 0.75 bookmarks are hard to read.'],
+['Account','720 px column, sections split by lines, visible fields, “Default theme” label.','Removes the orange and green buttons and the box around each setting.'],
+['New bookmark','520 px, one column: link, title, file, priority, notes. Full screen on phones.','Removes the slogan panel.'],
+['Messages','One neutral toast with an icon and a word. Loading rows instead of a spinner.','Colour alone doesn’t work for colour-blind users.']])
+const L=(u,n)=>`<a href="https://github.com/${u}">${n}</a>`
+$('tt').innerHTML=tr([
+[L('vercel-labs/agent-skills','Vercel agent skills'),'MIT','Use','Clear interface checklist. Skip its deploy tools.'],
+[L('pbakaus/impeccable','Impeccable'),'Apache 2.0','Use, text only','Strong audit guides. Its automatic hooks and binary download stay off.'],
+[L('emilkowalski/skills','Emil Kowalski skills'),'MIT','Use when building','Best motion guidance, plain text only.'],
+[L('anthropics/skills','Anthropic frontend-design'),'Apache 2.0','Use when building','Short list of AI-look warnings.'],
+[L('nextlevelbuilder/ui-ux-pro-max-skill','UI UX Pro Max'),'MIT','Look-up only','Its search needs Python, which this PC lacks. Its colour picks are generic.'],
+[L('Leonxlnx/taste-skill','Taste Skill'),'MIT','Skip','Runs its own hooks and suits marketing sites more than an app.'],
+[L('WatermelonCorp/watermelon-platform','Watermelon UI'),'MIT','Skip','Large component library, but it would bring another product’s look.'],
+[L('ibelick/motion-primitives','Motion Primitives'),'MIT','Skip','Still beta, and adds the kind of effects we want to remove.'],
+[L('ibelick/ui-skills','UI Skills'),'MIT','Skip','Nothing the others don’t cover.']])
+$('steps').innerHTML=['<strong>Honest copy and quick fixes.</strong> Homepage claims, welcome email, footer links, empty messages, lost text on a failed save.','<strong>Foundations.</strong> New colours, font, sizes, buttons, fields, dialogs and toasts.','<strong>Signed-in screens.</strong> Sidebar, bookmark rows, dialog, then Account and Analytics.','<strong>Homepage, sign-in and the new intro animation.</strong> Includes the new logo and email colours.','<strong>Priority and Categories.</strong> Last, because they change behaviour, not only looks.'].map(x=>`<li>${x}</li>`).join('')
+$('dec').innerHTML=[['Colour: green, navy or burgundy?','Green. Try all three in the drawing at the top.'],['Default theme: follow the device, or stay dark?','Follow the device. Today everyone starts in dark, and people with no saved choice would notice.'],['Main list: rows or cards by default?','Rows. Cards stay one click away, and saved choices are respected.'],['May Priority and Categories change how they work?','Yes, as described above.'],['Logo and app icon','They are purple, so they need a new version in the chosen colour.'],['Privacy and Terms pages','You need to supply or approve the text. Until then, remove the links.'],['The project’s own design rule','It says the accent must be purple. It has to be updated before any building starts.']].map(x=>`<li><strong>${x[0]}</strong>${x[1]}</li>`).join('')
+}</script></body></html>

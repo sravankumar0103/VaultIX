@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>VaultIX intro animation</title>
+<meta name="claude:search" content="A proposal to replace a homepage intro video with an animation drawn by the web page itself. A live prototype plays at the top: a green filing cabinet opens, bookmark cards file themselves, it locks, and a search pulls one card out. Buttons jump to each moment. Below are the reasons, storyboard, build plan and open decisions.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151918);--soft:light-dark(#EDEFEE,#101413);--ink:light-dark(#14181A,#ECEFED);--mut:light-dark(#525B58,#A9B2AE);--line:light-dark(#DDE1DF,#313836);--acc:light-dark(#0E5A47,#5FBF9E);--on:light-dark(#fff,#0C1F19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0}h1{font-size:clamp(32px,4.2vw,48px);line-height:1.06;letter-spacing:-.02em;font-weight:600;max-width:24ch}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-.015em;font-weight:600;max-width:28ch}h3{font-size:18px;font-weight:600}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}section{padding-block:clamp(40px,5vw,72px)}.soft{background:var(--soft)}
+.lead{color:var(--mut);max-width:68ch;margin-top:14px}header{background:#0E5A47;color:#fff;padding-block:clamp(28px,4vw,48px)}header .lead{color:#D5E6E0;font-size:17px}
+iframe{display:block;width:100%;height:720px;border:0;border-bottom:1px solid var(--line)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding-block:14px}.ctl button{min-height:44px;padding:0 14px;border:1px solid light-dark(#7B8582,#7A8682);border-radius:6px;background:var(--bg);color:var(--ink);font:500 14px/1 "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer}
+.ctl button.p{background:var(--acc);border-color:var(--acc);color:var(--on)}.ctl button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 36px;margin-top:28px}img{width:100%;display:block;border-radius:8px}figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.size{margin-top:32px;max-width:860px}.size div{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center;margin:10px 0}.size i{display:block;height:26px;background:light-dark(#B3261E,#F28B82);border-radius:2px}.size .n i{background:var(--acc);width:3px}
+.tl{margin-top:26px}.tl div{display:grid;grid-template-columns:minmax(0,300px) 1fr 96px;gap:18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.tl s{display:block;height:12px;background:var(--line);border-radius:2px;text-decoration:none}.tl s i{display:block;height:100%;background:var(--acc);border-radius:2px}.tl b{font-weight:500;font-size:14px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+ol,ul{padding-left:20px}li{margin:8px 0;max-width:76ch}.do{background:#0E5A47;color:#fff}.do li strong{display:block}.do ol{margin-top:20px}.do li{margin:14px 0}
+@media(max-width:700px){iframe{height:860px}.tl div{grid-template-columns:1fr 90px;gap:4px 12px}.tl s{grid-column:1/3;grid-row:2}.size div{grid-template-columns:1fr;gap:4px}}
+</style></head><body>
+<header><div class="w"><h1>Replace the intro video with a cabinet that files your bookmarks</h1><p class="lead">It keeps your video’s story: the vault opens, files gather, it locks. Now the page draws it with real bookmark cards, so the headline and button are there from the first moment. This is a working prototype. Your site has not been changed.</p></div></header>
+<iframe id="f" src="intro.html" title="Working prototype of the new homepage intro"></iframe>
+<div class="w"><div class="ctl" id="c"></div><p class="lead" style="margin:0 0 8px;font-size:14px">Plays once in 4.7 seconds. The bookmarks shown are samples. If your device is set to reduce motion, you see only the finished picture.</p></div>
+
+<section><div class="w"><h2>The video hides your message and slows the page</h2>
+<div class="g3"><figure><img src="video-1.jpg" alt="Video frame: dark cube with a purple lock"><figcaption>About 1 second: a neon cube. No product name or button yet.</figcaption></figure><figure><img src="video-3.jpg" alt="Video frame: cloud with falling binary digits and folders"><figcaption>Halfway: cloud and binary rain, a common AI-generated look.</figcaption></figure><figure><img src="video-7.jpg" alt="Video frame: cube with VaultIX name and button"><figcaption>8 seconds: the name appears at last. The desktop headline exists only inside the video.</figcaption></figure></div>
+<ul style="margin-top:28px"><li>The main button shows about 1.5 seconds before the video ends, or after 12 seconds if the video has trouble.</li><li>A black screen covers the page for up to 2.5 seconds while the video loads.</li><li>The code includes a patch that covers an AI-video watermark in the corner.</li><li>Sound, fading and two separate layouts exist only to serve the video.</li></ul>
+<div class="size"><div><span>Video today</span><span><i></i>6.4 MB</span></div><div class="n"><span>Prototype</span><span><i></i>23 KB, the whole page</span></div></div></div></section>
+
+<section class="soft"><div class="w"><h2>What happens, moment by moment</h2><div class="tl" id="tl"></div>
+<div class="g3"><div><h3>On a phone</h3><p class="lead">Headline and button come first, then the cabinet, with five cards instead of seven.</p></div><div><h3>Light and dark</h3><p class="lead">Both are drawn and checked. Use the Dark button above to compare.</p></div><div><h3>Under five seconds</h3><p class="lead">Accessibility rules ask for a pause button on longer automatic motion, so it stays short and never loops.</p></div></div></div></section>
+
+<section><div class="w"><h2>Why the cabinet and not the other two ideas</h2><div class="g3"><div><h3>Filing cabinet: recommended</h3><p class="lead">Memorable, says “vault” without a padlock, and shows what the product does. It has the most drawing to maintain.</p></div><div><h3>Card wallet</h3><p class="lead">Flat pockets that cards slide into. The lightest to build, but it looks like many other sites.</p></div><div><h3>Dashboard builds itself</h3><p class="lead">The most literal. It is the usual SaaS homepage, and its text is too small on phones.</p></div></div></div></section>
+
+<section class="soft"><div class="w"><h2>How it would be built</h2><ol style="margin-top:18px"><li>Add the new colours to the site’s shared styles.</li><li>Build two parts: the headline area, and the cabinet animation. No new package is needed.</li><li>Remove the video, its sound code, the watermark patch, the black cover and the delayed buttons.</li><li>Keep the sign-in check, the “Open Your Vault” behaviour, the account-deleted message and the reduced-motion setting exactly as they are.</li><li>Restyle the rest of the homepage in the same release. A light intro above the current black and purple sections would clash.</li><li>Run every check, then test on a real phone.</li></ol>
+<h3 style="margin-top:30px">Not proven yet</h3><p class="lead">Typical frames were smooth, even on a slowed-down processor, but the automated browser sometimes paused for up to a second, and the cause isn’t known. Real phones, Safari and Firefox have not been tested. Signed-in visitors may see the intro for a moment before they are sent to the dashboard.</p></div></section>
+
+<section class="do"><div class="w"><h2>Four things to decide</h2><ol><li><strong>Is the cabinet the right idea?</strong>I recommend it. Navy or burgundy would work too if you choose another palette.</li><li><strong>What should the drawers say?</strong>The prototype says Design, Development and Learning, but the app doesn’t create those categories today. I suggest Links, PDFs and Media, so the intro shows only what the product does.</li><li><strong>Which headline?</strong>“Store smarter. Find faster.” is your current line. “Keep every link, PDF and video in one place.” explains the product better to a new visitor.</li><li><strong>Is the sentence under it accurate?</strong>“Private vault” should wait until the file privacy change is live. The “filed by category” wording should match the drawers you choose.</li></ol></div></section>
+<script>{
+const $=i=>document.getElementById(i),say=d=>$('f').contentWindow.postMessage(d,'*')
+const T=[['Loose cards arrive',0,660],['Drawers open, lowest first',240,960],['Seven cards file themselves, counts go up',640,2220],['All drawers close together',2390,2990],['The lock turns',2930,3110],['“grid” is typed in the search box',3200,3520],['It unlocks and one drawer opens',3590,4100],['The matching card rises to face you',3860,4700]]
+$('tl').innerHTML=T.map(([n,a,b])=>`<div><span>${n}</span><s><i style="margin-left:${a/47}%;width:${(b-a)/47}%"></i></s><b>${(a/1000).toFixed(1)}–${(b/1000).toFixed(1)} s</b></div>`).join('')
+$('c').innerHTML='<button class="p" id="play">Play again</button>'+[['Start',0],['Cards arrive',640],['Filing',1500],['Locked',3150],['Search',3540],['Found',4700]].map(([n,t])=>`<button data-t="${t}">${n}</button>`).join('')+'<button id="th" aria-pressed="false">Dark</button>'
+$('c').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
+if(b.id==='play')say({play:1});else if(b.id==='th'){const d=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',d);say({theme:d?'dark':'light'})}else say({seek:+b.dataset.t})})
+const r=document.documentElement,dark=()=>r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches
+const sync=()=>{const d=dark();$('th').setAttribute('aria-pressed',d);say({theme:d?'dark':'light'})}
+$('f').addEventListener('load',sync);sync()
+}</script></body></html>
