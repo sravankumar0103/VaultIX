@@ -13,6 +13,7 @@ contains a secret or a real address, and none is run by the app.
 | C2 | `20261125_02_user_foreign_keys.sql` | `complaints.user_id` becomes `ON DELETE CASCADE`; `bookmarks.user_id` gets an FK to `auth.users` with cascade, default `auth.uid()` and `NOT NULL` (validated only when no row breaks it). | none: safe to apply now |
 | C3 | `20261125_03_account_deleted_webhook_vault.sql` | Replaces `notify_vaultix_account_deleted()` and the trigger on `auth.users`: URL and secret are read from Vault, the trigger is `BEFORE DELETE`, and a failure never blocks a user deletion. | C2, **and** the two Vault secrets below must exist |
 | C4 | `20261125_04_bookmarks_complaints_hardening.sql` | `bookmarks.created_at` default and `NOT NULL`, CHECK constraints, indexes, `update_updated_at` search path, complaints grants; **a storage DELETE policy** for the `media` bucket (owner-scoped, so deleting a bookmark removes its file from the browser); **removes the typo default `'nullable'`** from `bookmarks.media_url` (rows that already hold that text are only counted); rewrites the four live `bookmarks` policies to the equivalent `(select auth.uid()) = user_id`. | Apply **only after the branch is deployed** (the old client inserted into `complaints` directly and that insert is refused afterwards) |
+| C5 | `20261125_05_private_media_bucket.sql` | Files in the `media` bucket belong to their owner: SELECT and INSERT policies scoped to the user's folder (`<user id>/`) or the recorded owner, which replace the general ones, and the bucket becomes **private**. Deletes no row and no file. | C4, **and** the app version that uploads to `<user id>/<random name>` and shows files through signed addresses must be deployed |
 
 Notes on the order:
 
@@ -20,13 +21,14 @@ Notes on the order:
 - Apply C3 right after C2. Between C2 and C3 do not delete users from the Supabase dashboard: after C2 the cascade removes the bookmark rows before the old trigger could read their media paths.
 - Never apply C3 before the Vault secrets exist. Without them the trigger only logs a warning and
   no deletion mail is sent.
-- Apply C4 last, after the deploy. Its last result set is a summary table of 25 rows: read the "actual" column against "expected" (the storage and policy rows print the real policy text).
+- Apply C4 after the deploy. Its last result set is a summary table of 25 rows: read the "actual" column against "expected" (the storage and policy rows print the real policy text).
 - If C4 prints that it could not create the storage policy (the SQL editor role may lack the privilege on `storage.objects`), create it by hand in the dashboard (Storage → Policies → `media` → New policy → For full customization), with the name EXACTLY as below (the summary row looks for it), then run the summary again:
   ```sql
   create policy "Users can delete their own media" on storage.objects
     for delete to authenticated
     using (bucket_id = 'media' and (owner_id = (select auth.uid())::text or owner = (select auth.uid())));
   ```
+- Apply C5 last, after C4, and only when the deployed app uses signed addresses (it works with the bucket public or private, so there is no hurry between the two). See "Private media bucket (C5)" below.
 - Every file is idempotent and deletes no rows. A NOTICE that says "ask the owner" means some rows
   were left as they are and need a decision.
 
@@ -79,6 +81,53 @@ No code change is needed. Do all of these:
 4. Vercel, Settings, Domains: add the new domain.
 5. Then remove the old host's redirect entries.
 
+## Private media bucket (C5)
+
+The app uploads each file to `<user id>/<random uuid>.<ext>` and shows it through a signed address
+that lasts about an hour (`lib/useMediaUrls.ts`). `bookmarks.media_url` still holds the
+`/storage/v1/object/public/media/...` form: it is only the file's identifier (the cleanup code and
+the C3 trigger read the path from it) and does not open once the bucket is private.
+
+**Apply:** deploy the app, apply C4, then run the whole C5 file and read its summary table: row 1
+must be `true`. Tabs that still run an older version of the app must be reloaded.
+
+**Check afterwards:**
+
+1. Signed in, open the dashboard: existing images, PDFs and videos still show and open. Upload one
+   file, open it, delete the bookmark.
+2. Copy the `media_url` of a bookmark from the table editor into a private browser window: it must
+   not open. A copy cached by the CDN can still answer for about an hour; add `?check=1` to skip it.
+3. With a second account, confirm that it sees only its own files.
+
+**Summary row 9 is not 0** (files with no recorded owner that a bookmark uses): only the upload
+policy was applied, because those files would stop opening. In the app, edit each such bookmark and
+choose its file again: the new copy lands in the user's folder. Then run C5 again.
+
+**The editor lacks the privilege** (a notice says NOTHING changed, row 1 is `false`): do it in the
+dashboard, in this order.
+
+1. Check that rows 9 and 10 of the summary are 0.
+2. Storage, Policies, `objects`, New policy, For full customization. Create both, with these exact names:
+   ```sql
+   create policy "Users can view their own media" on storage.objects
+     for select to authenticated
+     using (bucket_id = 'media' and ((storage.foldername(name))[1] = (select auth.uid())::text
+            or owner_id = (select auth.uid())::text or owner = (select auth.uid())));
+   create policy "Users can upload to their own media folder" on storage.objects
+     for insert to authenticated
+     with check (bucket_id = 'media' and (storage.foldername(name))[1] = (select auth.uid())::text);
+   ```
+3. Delete the policies listed in summary row 7 (if another bucket relies on one, edit it to add
+   `and bucket_id <> 'media'` instead). Keep "Users can delete their own media".
+4. Storage, `media`, Edit bucket: turn "Public bucket" off.
+5. Run only the summary query at the end of the C5 file.
+
+**Roll back:** to return to an older version of the app, turn "Public bucket" on again (dashboard, or
+`update storage.buckets set public = true where id = 'media';`) so stored addresses open. The older
+version also uploads to names without a folder, which needs one more INSERT policy with the check
+`bucket_id = 'media'`; drop it again when you return to the current version. The current version
+needs no rollback step: it works in both states. No file or row is changed by going back or forth.
+
 ## Media bucket: size limit and orphan files
 
 - The `media` bucket allows files up to **10 MB** (`file_size_limit` 10485760). The app checks the
@@ -113,8 +162,8 @@ lists a file a bookmark still uses. If it shows 0 rows, no file is known to be o
 - `bookmarks.visit_count` is never read or written by the code. It is kept on purpose.
 - `complaints.user_id` references `auth.users`; C2 gives it `ON DELETE CASCADE`.
 - `bookmarks` is in the `supabase_realtime` publication.
-- The media bucket is `media` (public, 10 MB limit, no MIME restriction); media paths are flat object names.
-- `storage.objects` has two policies live (INSERT and SELECT, both for `authenticated`, `true`); C4 adds the owner-scoped DELETE policy.
+- The media bucket is `media` (10 MB limit, no MIME restriction). It is private once C5 is applied. New files are named `<user id>/<random uuid>.<ext>`; files uploaded before that have names without a folder and stay where they are.
+- `storage.objects` policies after C4 and C5: SELECT, INSERT and DELETE for `authenticated`, each limited to the user's own files. There is no UPDATE policy: the app never overwrites a file.
 - PostgREST max-rows (Project Settings, API): unknown until Gate A (the owner's schema export and
   dashboard value). Bookmark lists are read in full, so a low value would truncate them.
 - `bookmarks` has four owner-scoped RLS policies (select, insert, update, delete), so no migration is needed to create them; C4 only rewrites their text. Gate A export of 26 Nov 2026: `docs/superpowers/audit/DECISIONS.md`.

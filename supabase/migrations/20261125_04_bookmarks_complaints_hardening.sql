@@ -30,7 +30,7 @@
 --     bookmarks.media_url is removed (default becomes NULL). Rows that already hold the
 --     text 'nullable' are only counted, never changed: the owner decides.
 --
--- APPLY ORDER (Gate C): C4, the LAST file, and only AFTER this branch is deployed to
+-- APPLY ORDER (Gate C): C4, after C3 and before C5, and only AFTER this branch is deployed to
 -- production. The old client inserted into complaints directly with status and
 -- user_email; once this file runs, that insert is refused. The deployed branch sends
 -- feedback through POST /api/send-email instead, which is not affected.
