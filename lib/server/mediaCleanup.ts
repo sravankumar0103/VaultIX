@@ -53,7 +53,7 @@ function referenceBatches(paths: string[]): string[][] {
   return batches
 }
 
-// media_url is writable by the row's owner and object names are flat, so a user could
+// media_url is writable by the row's owner, whatever object it names, so a user could
 // point a bookmark at another user's object. Keep only the objects that no bookmark of
 // any other user references (R-4). If the check fails, keep none: a leftover file is
 // recoverable, a deleted one is not. Callers pass only names that already match the

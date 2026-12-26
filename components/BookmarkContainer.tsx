@@ -12,6 +12,7 @@ import LoadingLogo from "@/components/LoadingLogo"
 import { useToast } from "@/lib/useToast"
 import { useDashboardUser } from "@/components/DashboardUserContext"
 import { isPendingId, useBookmarks } from "@/lib/useBookmarks"
+import { useMediaUrls } from "@/lib/useMediaUrls"
 import { validateBookmarkSubmission, type BookmarkFormValues } from "@/lib/bookmarkInput"
 import {
   filterBookmarks,
@@ -83,6 +84,7 @@ export default function BookmarkContainer({
     archiveBookmark,
     unarchiveBookmark,
   } = useBookmarks(user)
+  const fileUrlFor = useMediaUrls(user.id, bookmarks)
 
   const [search, setSearch] = useState("")
   const [priorityFilter, setPriorityFilter] = useState<"All" | 1 | 2 | 3>("All")
@@ -341,6 +343,7 @@ export default function BookmarkContainer({
               <BookmarkCard
                 key={b.id}
                 bookmark={b}
+                fileUrl={fileUrlFor(b.media_url)}
                 viewType={viewMode}
                 onDelete={requestDeleteBookmark}
                 onArchive={handleArchive}

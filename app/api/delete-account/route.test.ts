@@ -266,8 +266,22 @@ describe("POST /api/delete-account", () => {
     expect(state.removed.flat()).toEqual(["mine.pdf"])
   })
 
+  it("removes files in a user folder, except one that another user's bookmark references", async () => {
+    const own = `${USER_ID}/22222222-2222-4222-8222-222222222222.pdf`
+    const shared = `${USER_ID}/33333333-3333-4333-8333-333333333333.pdf`
+    state.query = serveRows(
+      [{ media_url: `${MEDIA}${own}` }, { media_url: `${MEDIA}${shared}` }],
+      [{ media_url: `${MEDIA}${shared}` }]
+    )
+
+    const res = await POST(request())
+
+    expect(res.status).toBe(200)
+    expect(state.removed.flat()).toEqual([own])
+  })
+
   it("keeps each reference-check filter short with many long object names", async () => {
-    // Same shape as buildMediaFileName output: 60-char slug, "-", 8-char id, ".pdf" (74 chars).
+    // Same shape as the older flat object names: 60-char slug, "-", 8-char id, ".pdf" (74 chars).
     const names = Array.from(
       { length: 85 },
       (_, index) => `${"a-long-bookmark-title-for-a-realistic-upload-".padEnd(57, "x")}${String(index).padStart(4, "0")}-abcd1234.pdf`

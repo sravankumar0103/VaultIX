@@ -13,6 +13,7 @@ import { getFaviconUrl, resolveMedia } from "@/components/bookmark-card/resolveM
 
 type Props = {
   bookmark: Bookmark
+  fileUrl: string | null
   mediaKind: MediaKind | null
   variant: "card" | "list" | "moodboard"
   onOpen: () => void
@@ -28,12 +29,14 @@ const IMAGE_CLASSES = {
 const OPEN_BUTTON_CLASSES =
   "absolute inset-0 z-10 block w-full h-full rounded-[inherit] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-500"
 
-export default function MediaThumb({ bookmark, mediaKind, variant, onOpen }: Props) {
+export default function MediaThumb({ bookmark, fileUrl: resolvedFileUrl, mediaKind, variant, onOpen }: Props) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   // The link whose maxres thumbnail failed: a different link starts again from maxres
   const [fallbackLink, setFallbackLink] = useState<string | null>(null)
+  // The image on screen has loaded once, so its own height holds the space
+  const [hasLoaded, setHasLoaded] = useState(false)
 
-  const { fileUrl, linkUrl, directVideoUrl, thumbLinkUrl, hasVisual } = resolveMedia(bookmark)
+  const { fileUrl, linkUrl, directVideoUrl, thumbLinkUrl, hasVisual } = resolveMedia(bookmark, resolvedFileUrl)
   const useFallbackThumb = thumbLinkUrl !== null && fallbackLink === thumbLinkUrl
   const openButton = (
     <button type="button" onClick={onOpen} aria-label={`Open ${bookmark.title}`} className={OPEN_BUTTON_CLASSES} />
@@ -45,6 +48,7 @@ export default function MediaThumb({ bookmark, mediaKind, variant, onOpen }: Pro
   const linkThumb = !mediaKind && thumbLinkUrl ? getVideoThumbnailUrl(thumbLinkUrl, useFallbackThumb) : null
   const imageSrc = mediaKind === "image" || mediaKind === "other" ? fileUrl : linkThumb
   const showImage = imageSrc !== null && failedSrc !== imageSrc
+  if (hasLoaded && !showImage) setHasLoaded(false)
 
   const handleImageError = () => {
     if (!imageSrc) return
@@ -71,6 +75,7 @@ export default function MediaThumb({ bookmark, mediaKind, variant, onOpen }: Pro
       className={IMAGE_CLASSES[variant]}
       loading="lazy"
       decoding="async"
+      onLoad={() => setHasLoaded(true)}
       onError={handleImageError}
     />
   ) : null
@@ -104,7 +109,7 @@ export default function MediaThumb({ bookmark, mediaKind, variant, onOpen }: Pro
   if (hasVisual) {
     if (image) {
       return (
-        <div className={variant === "card" ? boxClasses : "block w-full relative isolate group/img"}>
+        <div className={variant === "card" ? boxClasses : `block w-full relative isolate group/img ${hasLoaded ? "" : "min-h-48 sm:min-h-64"}`}>
           {image}
           {badge}
           {openButton}

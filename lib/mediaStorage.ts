@@ -20,6 +20,16 @@ const EXTENSIONS: Record<string, string> = {
 
 const MEDIA_PATH_PATTERN = /^[A-Za-z0-9._-]{1,200}(\/[A-Za-z0-9._-]{1,200})?$/
 
+// True for any address in the media bucket, also one getMediaPathFromUrl refuses.
+export function isMediaBucketUrl(url: string | null | undefined): boolean {
+  if (!url) return false
+  try {
+    return new URL(url).pathname.startsWith(MEDIA_PUBLIC_PREFIX)
+  } catch {
+    return false
+  }
+}
+
 export function getMediaPathFromUrl(url: string | null | undefined): string | null {
   if (!url) return null
   let pathname: string
@@ -50,13 +60,8 @@ export function validateMediaFile(file: FileLike): { ok: true; ext: string } | {
   return { ok: true, ext: match ? match[1].toLowerCase() : "bin" }
 }
 
-export function buildMediaFileName(title: string, ext: string, randomId?: string): string {
-  const slug = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/g, "")
-  const id = randomId ?? crypto.randomUUID().replace(/-/g, "").slice(0, 8)
-  return `${slug || "file"}-${id}.${ext}`
+// Every upload lives in its owner's folder (the storage policies check the folder name). The name
+// itself is random and says nothing about the bookmark.
+export function buildMediaObjectPath(userId: string, ext: string): string {
+  return `${userId}/${crypto.randomUUID()}.${ext}`
 }

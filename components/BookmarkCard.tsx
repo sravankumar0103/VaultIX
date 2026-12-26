@@ -13,12 +13,14 @@ import ActionButtons from "@/components/bookmark-card/ActionButtons"
 import ActionFooter from "@/components/bookmark-card/ActionFooter"
 import MediaThumb from "@/components/bookmark-card/MediaThumb"
 import MediaTheatreOverlay from "@/components/bookmark-card/MediaTheatreOverlay"
-import { getFaviconUrl, resolveMedia } from "@/components/bookmark-card/resolveMedia"
+import { getFaviconUrl, holdTheatre, resolveMedia, type Theatre } from "@/components/bookmark-card/resolveMedia"
 
 type ViewType = "list" | "headlines" | "cards" | "moodboard"
 
 type Props = {
   bookmark: Bookmark
+  /** Address of the uploaded file from useMediaUrls; null while there is none. */
+  fileUrl: string | null
   viewType: ViewType
   onDelete: (id: string) => void
   onArchive: (id: string) => void
@@ -29,6 +31,7 @@ type Props = {
 
 function BookmarkCard({
   bookmark,
+  fileUrl,
   viewType,
   onDelete,
   onArchive,
@@ -42,7 +45,7 @@ function BookmarkCard({
   /* ================= MEDIA RESOLUTION =================== */
   /* ===================================================== */
 
-  const { fileUrl, linkUrl, directVideoUrl, theatreUrl, theatreKind, hasVisual } = resolveMedia(bookmark)
+  const { linkUrl, directVideoUrl, theatreUrl, theatreKind, openUrl, hasVisual } = resolveMedia(bookmark, fileUrl)
   const mediaKind = getMediaKind(bookmark.media_url)
   const favicon = getFaviconUrl(linkUrl)
   const isMedia = !!bookmark.media_url
@@ -50,6 +53,11 @@ function BookmarkCard({
   const domainName = linkUrl ? getHostname(linkUrl) : ""
 
   const [showOverlay, setShowOverlay] = useState(false);
+  const [openTheatre, setOpenTheatre] = useState<Theatre | null>(null);
+
+  const theatre: Theatre = { source: bookmark.media_url || linkUrl, url: theatreUrl, kind: theatreKind }
+  const heldTheatre = showOverlay ? holdTheatre(openTheatre, theatre) : openTheatre
+  if (heldTheatre !== openTheatre) setOpenTheatre(heldTheatre)
 
   useEffect(() => {
     // Escape and focus are handled by the theatre's useDialog
@@ -68,8 +76,8 @@ function BookmarkCard({
       show={showOverlay}
       onClose={() => setShowOverlay(false)}
       bookmark={bookmark}
-      mediaUrl={theatreUrl}
-      mediaKind={theatreKind}
+      mediaUrl={heldTheatre?.url ?? null}
+      mediaKind={heldTheatre?.kind ?? null}
       domainName={domainName}
     />
   )
@@ -81,8 +89,10 @@ function BookmarkCard({
   // The thumbnail: the theatre for a PDF, a video or a direct video link; otherwise
   // the uploaded file, else the saved link, in a new tab
   const openMedia = () => {
-    if (theatreUrl) setShowOverlay(true);
-    else openExternal(fileUrl ?? linkUrl);
+    if (theatreUrl) {
+      setOpenTheatre(theatre);
+      setShowOverlay(true);
+    } else openExternal(openUrl);
   }
 
   // Title and text: the saved link when there is one (a direct video link has the theatre instead)
@@ -104,7 +114,7 @@ function BookmarkCard({
           whileHover={{ y: -4, scale: 1.01 }}
           className="group block relative rounded-2xl p-6 flex flex-col justify-between h-full bg-themeCard hover:shadow-2xl hover:shadow-purple-500/5 transition-all duration-400 border border-white/5 cursor-default"
         >
-          <MediaThumb bookmark={bookmark} mediaKind={mediaKind} variant="card" onOpen={openMedia} />
+          <MediaThumb bookmark={bookmark} fileUrl={fileUrl} mediaKind={mediaKind} variant="card" onOpen={openMedia} />
 
           <div className="flex-1 flex flex-col">
             <div className={`absolute top-4 right-4 z-10 transition-opacity duration-300 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${hasVisual ? "bg-black/40 backdrop-blur-md rounded-xl p-1" : ""}`}>
@@ -152,7 +162,7 @@ function BookmarkCard({
           className="group flex flex-col sm:flex-row gap-6 items-start sm:items-center p-6 rounded-2xl bg-themeCard hover:shadow-xl transition-all border border-white/5 cursor-default"
         >
           <div className="flex items-center gap-5 flex-1 min-w-0">
-            <MediaThumb bookmark={bookmark} mediaKind={mediaKind} variant="list" onOpen={openMedia} />
+            <MediaThumb bookmark={bookmark} fileUrl={fileUrl} mediaKind={mediaKind} variant="list" onOpen={openMedia} />
 
             <button
               type="button"
@@ -234,7 +244,7 @@ function BookmarkCard({
         whileHover={{ y: -4 }}
         className="group relative glass rounded-2xl overflow-hidden bg-themeCard h-auto break-inside-avoid shadow-sm hover:shadow-xl transition-all duration-300 cursor-default"
       >
-        <MediaThumb bookmark={bookmark} mediaKind={mediaKind} variant="moodboard" onOpen={openMedia} />
+        <MediaThumb bookmark={bookmark} fileUrl={fileUrl} mediaKind={mediaKind} variant="moodboard" onOpen={openMedia} />
 
         {/* Universal Mobile Footer */}
         <ActionFooter {...actionProps} />

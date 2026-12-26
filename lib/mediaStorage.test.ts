@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest"
-import { MEDIA_MAX_BYTES, buildMediaFileName, getMediaPathFromUrl, validateMediaFile } from "@/lib/mediaStorage"
+import {
+  MEDIA_MAX_BYTES,
+  buildMediaObjectPath,
+  getMediaPathFromUrl,
+  isMediaBucketUrl,
+  validateMediaFile,
+} from "@/lib/mediaStorage"
 
 const B = "https://x.supabase.co/storage/v1/object/public/media/"
 const f = (name: string, type: string, size = 1024 * 1024) => ({ name, type, size })
@@ -29,20 +35,32 @@ describe("getMediaPathFromUrl", () => {
   })
 })
 
-describe("buildMediaFileName", () => {
-  it("slugs the title and appends the random id", () => {
-    expect(buildMediaFileName("Q3 Report!", "pdf", "ab12cd34")).toBe("q3-report-ab12cd34.pdf")
+describe("isMediaBucketUrl", () => {
+  it("is true for any address in the media bucket, even one whose name is not accepted", () => {
+    expect(isMediaBucketUrl(`${B}a.pdf`)).toBe(true)
+    expect(isMediaBucketUrl(`${B}a%20b.pdf`)).toBe(true)
+    expect(isMediaBucketUrl(`${B}a/b/c.png`)).toBe(true)
   })
-  it("falls back to file when the title has no usable characters", () => {
-    expect(buildMediaFileName("!!!", "png", "ab12cd34")).toBe("file-ab12cd34.png")
+  it("is false for anything else", () => {
+    expect(isMediaBucketUrl("https://example.com/a.pdf")).toBe(false)
+    expect(isMediaBucketUrl("https://x.supabase.co/storage/v1/object/public/other/a.pdf")).toBe(false)
+    expect(isMediaBucketUrl("blob:http://localhost:3000/abc")).toBe(false)
+    expect(isMediaBucketUrl("nullable")).toBe(false)
+    expect(isMediaBucketUrl(null)).toBe(false)
   })
-  it("caps the slug at 60 characters", () => {
-    const name = buildMediaFileName("a".repeat(300), "png", "ab12cd34")
-    expect(name).toBe(`${"a".repeat(60)}-ab12cd34.png`)
-    expect(buildMediaFileName(`${"a".repeat(59)} b`, "png", "ab12cd34")).toBe(`${"a".repeat(59)}-ab12cd34.png`)
+})
+
+describe("buildMediaObjectPath", () => {
+  const USER = "11111111-1111-4111-8111-111111111111"
+  it("puts a random name in the user's own folder", () => {
+    expect(buildMediaObjectPath(USER, "pdf")).toMatch(
+      /^11111111-1111-4111-8111-111111111111\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.pdf$/
+    )
+    expect(buildMediaObjectPath(USER, "pdf")).not.toBe(buildMediaObjectPath(USER, "pdf"))
   })
-  it("generates an 8 character id by default", () => {
-    expect(buildMediaFileName("a", "png")).toMatch(/^a-[0-9a-f]{8}\.png$/)
+  it("gives a name that getMediaPathFromUrl reads back", () => {
+    const path = buildMediaObjectPath(USER, "png")
+    expect(getMediaPathFromUrl(`${B}${path}`)).toBe(path)
   })
 })
 

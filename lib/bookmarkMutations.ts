@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Bookmark } from "@/types/bookmark"
-import { MEDIA_BUCKET, buildMediaFileName, getMediaPathFromUrl } from "@/lib/mediaStorage"
+import { MEDIA_BUCKET, buildMediaObjectPath, getMediaPathFromUrl } from "@/lib/mediaStorage"
 
 export type DbClient = Pick<SupabaseClient, "from" | "storage">
 
@@ -29,14 +29,15 @@ type Uploaded = { path: string; publicUrl: string }
 
 async function uploadMedia(
   client: DbClient,
-  title: string,
+  userId: string,
   file: File,
   ext: string | null
 ): Promise<Uploaded> {
-  const path = buildMediaFileName(title, ext ?? "bin")
+  const path = buildMediaObjectPath(userId, ext ?? "bin")
   const bucket = client.storage.from(MEDIA_BUCKET)
   const { error } = await bucket.upload(path, file, { contentType: file.type, upsert: false })
   if (error) throw error
+  // Stored as the file's identifier only; the app shows files through signed addresses.
   const { data } = bucket.getPublicUrl(path)
   return { path, publicUrl: data.publicUrl }
 }
@@ -55,7 +56,7 @@ export async function createBookmarkRecord(
   client: DbClient,
   a: { row: NewBookmarkRow; file: File | null; ext: string | null }
 ): Promise<Bookmark> {
-  const uploaded = a.file ? await uploadMedia(client, a.row.title, a.file, a.ext) : null
+  const uploaded = a.file ? await uploadMedia(client, a.row.user_id, a.file, a.ext) : null
   try {
     const { data, error } = await client
       .from("bookmarks")
@@ -82,7 +83,7 @@ export async function updateBookmarkRecord(
   }
 ): Promise<{ mediaUrl: string | null }> {
   // 1. Upload the new object first: a failure here changes nothing.
-  const uploaded = a.file ? await uploadMedia(client, a.patch.title, a.file, a.ext) : null
+  const uploaded = a.file ? await uploadMedia(client, a.userId, a.file, a.ext) : null
   const mediaUrl = uploaded ? uploaded.publicUrl : a.oldMediaUrl
 
   // 2. Update the row; on failure the old object is untouched and the new one is removed.

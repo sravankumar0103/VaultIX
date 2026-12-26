@@ -126,7 +126,7 @@ describe("updateBookmarkRecord", () => {
     })
     const order = fake.calls.filter((c) => /^(upload|update|remove):/.test(c))
     expect(order).toHaveLength(3)
-    expect(order[0]).toMatch(/^upload:media\/my-doc-[a-z0-9]+\.pdf$/)
+    expect(order[0]).toMatch(/^upload:media\/u1\/[0-9a-f-]{36}\.pdf$/)
     expect(order[1]).toBe("update:bookmarks")
     expect(order[2]).toBe("remove:old-file-aaaa1111.pdf")
     expect(result.mediaUrl).toBe(`${BASE}${fake.uploads[0].path}`)
@@ -176,6 +176,19 @@ describe("updateBookmarkRecord", () => {
     expect(result.mediaUrl).toBe(OLD_URL)
     expect(fake.uploads).toHaveLength(0)
     expect(fake.removed).toHaveLength(0)
+  })
+
+  it("removes a replaced file that is in the user's folder", async () => {
+    const fake = makeFake({})
+    await updateBookmarkRecord(fake.client, {
+      id: "b1",
+      userId: "u1",
+      patch,
+      oldMediaUrl: `${BASE}u1/old.pdf`,
+      file,
+      ext: "pdf",
+    })
+    expect(fake.removed).toEqual([["u1/old.pdf"]])
   })
 
   it("does not fail the edit when removing the old file fails afterwards", async () => {
@@ -251,6 +264,12 @@ describe("deleteBookmarkRecord", () => {
     expect(result.storageError).toEqual({ message: "storage down" })
   })
 
+  it("removes a file that is in the user's folder", async () => {
+    const fake = makeFake({})
+    await deleteBookmarkRecord(fake.client, { id: "b1", userId: "u1", mediaUrl: `${BASE}u1/a.pdf` })
+    expect(fake.removed).toEqual([["u1/a.pdf"]])
+  })
+
   it("keeps the file and fails when the row delete fails", async () => {
     const fake = makeFake({ rowResult: { data: null, error: { message: "rls" } } })
     await expect(
@@ -311,7 +330,7 @@ describe("uploads", () => {
     const fake = makeFake({ rowResult: { data: { id: "b1" }, error: null } })
     await createBookmarkRecord(fake.client, { row, file, ext: "pdf" })
     expect(fake.uploads).toHaveLength(1)
-    expect(fake.uploads[0].path).toMatch(/^my-doc-[a-z0-9]{8}\.pdf$/)
+    expect(fake.uploads[0].path).toMatch(/^u1\/[0-9a-f-]{36}\.pdf$/)
     expect(fake.uploads[0].file).toBe(file)
     expect(fake.uploads[0].options).toEqual({ contentType: "application/pdf", upsert: false })
   })
