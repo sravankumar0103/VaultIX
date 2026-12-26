@@ -172,6 +172,8 @@ commit;
 
 -- Read-only summary. The SQL editor may hide NOTICE lines and shows only the last result
 -- set. It reads the live state, so it is also the check after the dashboard steps.
+-- Policies are compared by their whole text (spaces and brackets ignored), roles and
+-- command. A policy that cannot be ruled out makes row 1 false, even if it is harmless.
 with objects as (
   select o.name,
          (storage.foldername(o.name))[1] as folder,
@@ -185,25 +187,65 @@ with objects as (
     from public.bookmarks b
    where position('/storage/v1/object/public/media/' in b.media_url) > 0
 ), policies as (
-  select pp.policyname, pp.cmd, pp.roles, pp.qual, pp.with_check,
-         lower(regexp_replace(coalesce(case when pp.cmd = 'INSERT' then pp.with_check else pp.qual end, 'true'),
-                              '[\s()]', '', 'g')) as norm
+  -- q: the condition for reading or changing an existing file; c: the one for the new
+  -- state of a file. A missing condition means "true"; a missing check means "same as q".
+  select pp.policyname, pp.cmd, pp.roles, t.raw_q, t.raw_c,
+         lower(regexp_replace(t.raw_q, '[\s()]', '', 'g')) as q,
+         lower(regexp_replace(t.raw_c, '[\s()]', '', 'g')) as c,
+         pp.policyname || ' [' || pp.cmd || ' to ' || pp.roles::text || ']' as label
     from pg_catalog.pg_policies pp
+   cross join lateral (
+     select case when pp.cmd = 'INSERT' then coalesce(pp.with_check, 'true') else coalesce(pp.qual, 'true') end as raw_q,
+            coalesce(pp.with_check, case when pp.cmd = 'INSERT' then null else pp.qual end, 'true') as raw_c) t
    where pp.schemaname = 'storage' and pp.tablename = 'objects' and pp.permissive = 'PERMISSIVE'
+), wanted as (
+  -- The owner part names whichever owner columns existed when the policy was created.
+  select w.policyname, w.cmd, w.head || o.tail as norm
+    from (values
+      ('Users can view their own media', 'SELECT',
+       'bucket_id=''media''::textandstorage.foldernamename[1]=selectauth.uidasuid::textor'),
+      ('Users can delete their own media', 'DELETE', 'bucket_id=''media''::textand')
+    ) as w(policyname, cmd, head)
+   cross join (values
+      ('owner_id=selectauth.uidasuid::textorowner=selectauth.uidasuid'),
+      ('owner_id=selectauth.uidasuid::text'),
+      ('owner=selectauth.uidasuid')
+    ) as o(tail)
+  union all
+  values ('Users can upload to their own media folder', 'INSERT',
+          'bucket_id=''media''::textandstorage.foldernamename[1]=selectauth.uidasuid::text')
+), own as (
+  select p.policyname, p.cmd
+    from policies p join wanted w on w.policyname = p.policyname and w.cmd = p.cmd and w.norm = p.q
+   where p.roles::text = '{authenticated}'
+), rest as (
+  -- Every other permissive policy. It cannot match media when both conditions either name
+  -- exactly one other bucket or end, at the outermost level, with "and bucket_id <> 'media'".
+  select p.label, p.raw_q, p.raw_c, p.q, p.c,
+         (p.q ~ '^bucket_id=''[^'']+''::text$' and p.q <> 'bucket_id=''media''::text'
+          or p.raw_q ~ '^\(.* AND \(bucket_id <> ''media''::text\)\)$')
+         and
+         (p.c ~ '^bucket_id=''[^'']+''::text$' and p.c <> 'bucket_id=''media''::text'
+          or p.raw_c ~ '^\(.* AND \(bucket_id <> ''media''::text\)\)$') as harmless
+    from policies p
+   where not exists (select 1 from own where own.policyname = p.policyname)
 ), general as (
-  select policyname, cmd from policies
-   where norm in ('true', 'auth.role=''authenticated''::text', 'bucket_id=''media''::text',
-                  'bucket_id=''media''::textandauth.role=''authenticated''::text',
-                  'auth.role=''authenticated''::textandbucket_id=''media''::text')
+  select r.label from rest r
+   where exists (
+     select 1 from (values
+       ('true'), ('auth.role=''authenticated''::text'), ('bucket_id=''media''::text'),
+       ('bucket_id=''media''::textandauth.role=''authenticated''::text'),
+       ('auth.role=''authenticated''::textandbucket_id=''media''::text')) as g(norm)
+      where g.norm in (r.q, r.c))
 )
 select item, actual, expected
   from (values
     (1, 'C5 fully applied',
         (coalesce((select not public from storage.buckets where id = 'media'), false)
-         and exists (select 1 from policies where cmd = 'SELECT' and policyname = 'Users can view their own media')
-         and exists (select 1 from policies where cmd = 'INSERT' and policyname = 'Users can upload to their own media folder')
-         and not exists (select 1 from general))::text,
-        'true (false: a row below says which part is missing)'),
+         and (select relrowsecurity from pg_catalog.pg_class where oid = 'storage.objects'::regclass)
+         and (select count(*) from own) = 3
+         and not exists (select 1 from rest where not harmless))::text,
+        'true (false: one of rows 2 to 8 says why)'),
     (2, 'bucket media is public',
         coalesce((select public::text from storage.buckets where id = 'media'), 'bucket not found'),
         'false'),
@@ -211,30 +253,28 @@ select item, actual, expected
         (select relrowsecurity::text from pg_catalog.pg_class where oid = 'storage.objects'::regclass),
         'true'),
     (4, 'SELECT policy "Users can view their own media"',
-        coalesce((select roles::text || ' ' || qual from policies
-                   where cmd = 'SELECT' and policyname = 'Users can view their own media'), 'missing'),
-        'roles {authenticated}; bucket_id = media AND (first folder, owner_id or owner is auth.uid())'),
+        coalesce((select case when exists (select 1 from own where own.policyname = p.policyname)
+                              then 'as expected: ' else 'DIFFERENT: ' end || p.label || ' ' || p.raw_q
+                    from policies p where p.policyname = 'Users can view their own media'), 'missing'),
+        'as expected: [SELECT to {authenticated}], bucket_id = media AND (first folder, owner_id or owner is auth.uid())'),
     (5, 'INSERT policy "Users can upload to their own media folder"',
-        coalesce((select roles::text || ' ' || with_check from policies
-                   where cmd = 'INSERT' and policyname = 'Users can upload to their own media folder'), 'missing'),
-        'roles {authenticated}; bucket_id = media AND first folder is auth.uid()'),
+        coalesce((select case when exists (select 1 from own where own.policyname = p.policyname)
+                              then 'as expected: ' else 'DIFFERENT: ' end || p.label || ' ' || p.raw_c
+                    from policies p where p.policyname = 'Users can upload to their own media folder'), 'missing'),
+        'as expected: [INSERT to {authenticated}], bucket_id = media AND first folder is auth.uid()'),
     (6, 'DELETE policy "Users can delete their own media" (from C4)',
-        (exists (select 1 from policies
-                  where cmd = 'DELETE' and policyname = 'Users can delete their own media'))::text,
-        'true (false: apply C4)'),
+        coalesce((select case when exists (select 1 from own where own.policyname = p.policyname)
+                              then 'as expected: ' else 'DIFFERENT: ' end || p.label || ' ' || p.raw_q
+                    from policies p where p.policyname = 'Users can delete their own media'), 'missing'),
+        'as expected: [DELETE to {authenticated}], bucket_id = media AND (owner_id or owner is auth.uid()). Missing: apply C4'),
     (7, 'general policies that still cover media',
-        coalesce((select string_agg(policyname || ' [' || cmd || ']', '; ' order by policyname) from general), 'none'),
+        coalesce((select string_agg(label, '; ' order by label) from general), 'none'),
         'none'),
-    (8, 'other permissive policies on storage.objects (review each one)',
-        coalesce((select string_agg(policyname || ' [' || cmd || '] '
-                                    || coalesce('using ' || qual, '') || coalesce(' check ' || with_check, ''),
-                                    '; ' order by policyname)
-                    from policies
-                   where policyname not in ('Users can view their own media',
-                                            'Users can upload to their own media folder',
-                                            'Users can delete their own media')
-                     and policyname not in (select policyname from general)), 'none'),
-        'none, or only policies that cannot match bucket media (another bucket_id, or bucket_id <> media)'),
+    (8, 'other policies that may cover media (review each one)',
+        coalesce((select string_agg(label || ' ' || raw_q || case when raw_c <> raw_q then ' check ' || raw_c else '' end,
+                                    '; ' order by label)
+                    from rest where not harmless and label not in (select label from general)), 'none'),
+        'none'),
     (9, 'media files with no recorded owner that a bookmark uses',
         (select count(*)::text from objects o
           where o.owner is null
@@ -248,6 +288,9 @@ select item, actual, expected
         '0 (more: those bookmarks show a placeholder instead of the file)'),
     (11, 'media files: total / in a user folder / older files without a folder',
         (select count(*)::text || ' / ' || count(folder)::text || ' / ' || (count(*) - count(folder))::text from objects),
+        'information only'),
+    (12, 'policies that serve only other buckets',
+        coalesce((select string_agg(label, '; ' order by label) from rest where harmless), 'none'),
         'information only')
   ) as summary(n, item, actual, expected)
  order by n;

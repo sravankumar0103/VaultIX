@@ -22,12 +22,7 @@ Notes on the order:
 - Never apply C3 before the Vault secrets exist. Without them the trigger only logs a warning and
   no deletion mail is sent.
 - Apply C4 after the deploy. Its last result set is a summary table of 25 rows: read the "actual" column against "expected" (the storage and policy rows print the real policy text).
-- If C4 prints that it could not create the storage policy (the SQL editor role may lack the privilege on `storage.objects`), create it by hand in the dashboard (Storage → Policies → `media` → New policy → For full customization), with the name EXACTLY as below (the summary row looks for it), then run the summary again:
-  ```sql
-  create policy "Users can delete their own media" on storage.objects
-    for delete to authenticated
-    using (bucket_id = 'media' and (owner_id = (select auth.uid())::text or owner = (select auth.uid())));
-  ```
+- If C4 prints that it could not create the storage policy (the SQL editor role may lack the privilege on `storage.objects`), create it by hand: see "Creating a storage policy in the dashboard" below, policy 1. Then run the C4 summary again.
 - Apply C5 last, after C4, and only when the deployed app uses signed addresses (it works with the bucket public or private, so there is no hurry between the two). See "Private media bucket (C5)" below.
 - Every file is idempotent and deletes no rows. A NOTICE that says "ask the owner" means some rows
   were left as they are and need a decision.
@@ -88,8 +83,9 @@ that lasts about an hour (`lib/useMediaUrls.ts`). `bookmarks.media_url` still ho
 `/storage/v1/object/public/media/...` form: it is only the file's identifier (the cleanup code and
 the C3 trigger read the path from it) and does not open once the bucket is private.
 
-**Apply:** deploy the app, apply C4, then run the whole C5 file and read its summary table: row 1
-must be `true`. Tabs that still run an older version of the app must be reloaded.
+**Apply:** deploy the app, apply C4, then run the whole C5 file and read its summary table. It passed
+when **row 1 is `true` and rows 6 and 8 are as expected**. If row 1 is `false`, rows 2 to 8 say why.
+Tabs that still run an older version of the app must be reloaded.
 
 **Check afterwards:**
 
@@ -97,7 +93,25 @@ must be `true`. Tabs that still run an older version of the app must be reloaded
    file, open it, delete the bookmark.
 2. Copy the `media_url` of a bookmark from the table editor into a private browser window: it must
    not open. A copy cached by the CDN can still answer for about an hour; add `?check=1` to skip it.
-3. With a second account, confirm that it sees only its own files.
+3. Check the storage policies as a user. This only reads: it acts as that user inside a transaction
+   that is rolled back. Replace `<user id>` with an id from Authentication, Users, and run it for two
+   users:
+
+   ```sql
+   begin;
+   select set_config('request.jwt.claims',
+                     json_build_object('sub', '<user id>', 'role', 'authenticated')::text, true);
+   set local role authenticated;
+   select count(*) as visible_files,
+          count(*) filter (where (storage.foldername(name))[1] = auth.uid()::text
+                              or owner_id = auth.uid()::text or owner = auth.uid()) as own_files
+     from storage.objects
+    where bucket_id = 'media';
+   rollback;
+   ```
+
+   Both numbers must be equal. (A second account in the app does not test this: the app only ever
+   asks for the files of the user's own bookmarks.)
 
 **Summary row 9 is not 0** (files with no recorded owner that a bookmark uses): only the upload
 policy was applied, because those files would stop opening. In the app, edit each such bookmark and
@@ -107,26 +121,57 @@ choose its file again: the new copy lands in the user's folder. Then run C5 agai
 dashboard, in this order.
 
 1. Check that rows 9 and 10 of the summary are 0.
-2. Storage, Policies, `objects`, New policy, For full customization. Create both, with these exact names:
-   ```sql
-   create policy "Users can view their own media" on storage.objects
-     for select to authenticated
-     using (bucket_id = 'media' and ((storage.foldername(name))[1] = (select auth.uid())::text
-            or owner_id = (select auth.uid())::text or owner = (select auth.uid())));
-   create policy "Users can upload to their own media folder" on storage.objects
-     for insert to authenticated
-     with check (bucket_id = 'media' and (storage.foldername(name))[1] = (select auth.uid())::text);
-   ```
-3. Delete the policies listed in summary row 7 (if another bucket relies on one, edit it to add
-   `and bucket_id <> 'media'` instead). Keep "Users can delete their own media".
+2. Create policies 2 and 3 of "Creating a storage policy in the dashboard" below (and policy 1 if
+   row 6 says `missing`).
+3. Delete the policies listed in summary row 7. If another bucket relies on one, edit it instead and
+   add `and bucket_id <> 'media'` to its condition. Review the ones in row 8.
 4. Storage, `media`, Edit bucket: turn "Public bucket" off.
-5. Run only the summary query at the end of the C5 file.
+5. Run only the summary query at the end of the C5 file. The pass test is the same as above.
 
-**Roll back:** to return to an older version of the app, turn "Public bucket" on again (dashboard, or
-`update storage.buckets set public = true where id = 'media';`) so stored addresses open. The older
-version also uploads to names without a folder, which needs one more INSERT policy with the check
-`bucket_id = 'media'`; drop it again when you return to the current version. The current version
-needs no rollback step: it works in both states. No file or row is changed by going back or forth.
+**Roll back:** the current version of the app needs no rollback step: it works with the bucket
+public or private. Only to return to an **older version** of the app:
+
+1. Turn "Public bucket" on again (dashboard, or
+   `update storage.buckets set public = true where id = 'media';`) so stored addresses open.
+2. The older version uploads to names without a folder, which needs one more policy:
+
+   ```sql
+   -- Only while an older version of the app is deployed.
+   create policy "Temporary uploads for the older app" on storage.objects
+     for insert to authenticated
+     with check (bucket_id = 'media');
+   ```
+
+When the current version is deployed again, run the C5 file again: it removes that policy and makes
+the bucket private. No file or row is changed by going back or forth.
+
+## Creating a storage policy in the dashboard
+
+Only needed when the SQL editor may not create policies on `storage.objects`. Storage, Policies,
+`media`, New policy, For full customization. Fill in each field; a condition goes in without a
+trailing semicolon.
+
+| Field | Policy 1 (C4) | Policy 2 (C5) | Policy 3 (C5) |
+|---|---|---|---|
+| Policy name | `Users can delete their own media` | `Users can view their own media` | `Users can upload to their own media folder` |
+| Allowed operation | DELETE only | SELECT only | INSERT only |
+| Target roles | `authenticated` | `authenticated` | `authenticated` |
+| Condition | D below | S below | I below |
+
+```sql
+-- D
+bucket_id = 'media' and (owner_id = (select auth.uid())::text or owner = (select auth.uid()))
+-- S
+bucket_id = 'media' and ((storage.foldername(name))[1] = (select auth.uid())::text or owner_id = (select auth.uid())::text or owner = (select auth.uid()))
+-- I
+bucket_id = 'media' and (storage.foldername(name))[1] = (select auth.uid())::text
+```
+
+- **Do not leave Target roles empty:** that means every role, and the summary then says `DIFFERENT`.
+- DELETE may ask you to tick SELECT too. Untick it: policy 2 is the one for SELECT.
+- **Check the saved name.** The Storage page can add a suffix to it (the live policies end in
+  `1ps738_0` for that reason). If it did, edit the policy and rename it to exactly the name above;
+  the summary looks for the exact name and shows `missing` otherwise.
 
 ## Media bucket: size limit and orphan files
 
