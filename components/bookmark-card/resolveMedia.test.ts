@@ -131,6 +131,16 @@ describe("holdTheatre", () => {
     const next = { source: "b.mp4", url: "https://x.test/b?token=1", kind: "video" as const }
     expect(holdTheatre(open, next)).toBe(next)
   })
+  it("switches to a newer address only after the open one failed", () => {
+    const failed = { ...open, failed: true }
+    const renewed = { ...open, url: "https://x.test/a?token=2" }
+    expect(holdTheatre(failed, renewed)).toBe(renewed)
+    // Nothing newer (yet): keep it, so the same address is never loaded again.
+    expect(holdTheatre(failed, { ...open })).toBe(failed)
+    expect(holdTheatre(failed, { ...open, url: null, kind: null })).toBe(failed)
+    // The renewed address holds again until it fails itself.
+    expect(holdTheatre(renewed, { ...open, url: "https://x.test/a?token=3" })).toBe(renewed)
+  })
   it("takes the address once there is one", () => {
     const empty = { source: "a.pdf", url: null, kind: null }
     expect(holdTheatre(empty, open)).toBe(open)

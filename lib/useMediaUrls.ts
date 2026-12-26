@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react"
-import { getMediaPathFromUrl, MEDIA_BUCKET } from "@/lib/mediaStorage"
+import { getMediaLookupPath, MEDIA_BUCKET } from "@/lib/mediaStorage"
 import {
   createMediaUrlStore,
   resolveFileUrl,
@@ -50,7 +50,7 @@ export function useMediaUrls(
 
   useEffect(() => {
     store.setWanted(
-      bookmarks.map((b) => getMediaPathFromUrl(b.media_url)).filter((path) => path !== null)
+      bookmarks.map((b) => getMediaLookupPath(b.media_url)).filter((path) => path !== null)
     )
   }, [store, bookmarks])
 

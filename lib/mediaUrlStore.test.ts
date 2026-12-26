@@ -39,13 +39,20 @@ afterEach(() => {
 })
 
 describe("resolveFileUrl", () => {
-  const urls = new Map([["u1/a.pdf", "https://x.supabase.co/sign/u1/a.pdf?token=t"]])
+  const urls = new Map([
+    ["u1/a.pdf", "https://x.supabase.co/sign/u1/a.pdf?token=t"],
+    ["a b.pdf", "https://x.supabase.co/sign/a%20b.pdf?token=t"],
+  ])
+  it("finds an older file whose name has unusual characters", () => {
+    expect(resolveFileUrl(`${BASE}a%20b.pdf`, urls)).toBe("https://x.supabase.co/sign/a%20b.pdf?token=t")
+  })
   it("gives the signed address of a file in the media bucket", () => {
     expect(resolveFileUrl(`${BASE}u1/a.pdf`, urls)).toBe("https://x.supabase.co/sign/u1/a.pdf?token=t")
   })
   it("never falls back to the stored address of a file in the media bucket", () => {
     expect(resolveFileUrl(`${BASE}u1/b.pdf`, urls)).toBeNull()
-    expect(resolveFileUrl(`${BASE}a%20b.pdf`, urls)).toBeNull()
+    expect(resolveFileUrl(`${BASE}c%20d.pdf`, urls)).toBeNull()
+    expect(resolveFileUrl(`${BASE}%E0%A4%A.pdf`, urls)).toBeNull()
   })
   it("keeps any other web address and refuses the rest", () => {
     expect(resolveFileUrl("https://example.com/a.png", urls)).toBe("https://example.com/a.png")

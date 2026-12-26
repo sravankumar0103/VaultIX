@@ -79,6 +79,7 @@ function BookmarkCard({
       mediaUrl={heldTheatre?.url ?? null}
       mediaKind={heldTheatre?.kind ?? null}
       domainName={domainName}
+      onVideoError={() => setOpenTheatre((open) => (open && !open.failed ? { ...open, failed: true } : open))}
     />
   )
 

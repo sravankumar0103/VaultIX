@@ -4,6 +4,7 @@ import type { Bookmark } from "@/types/bookmark"
 import { FileText, Play, X, ExternalLink } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useId } from "react"
+import TheatreVideo from "@/components/bookmark-card/TheatreVideo"
 import { useDialog } from "@/lib/useDialog"
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
   mediaUrl: string | null
   mediaKind: "pdf" | "video" | null
   domainName: string
+  onVideoError: () => void
 }
 
 export default function MediaTheatreOverlay({
@@ -22,6 +24,7 @@ export default function MediaTheatreOverlay({
   mediaUrl,
   mediaKind,
   domainName,
+  onVideoError,
 }: Props) {
   const isPdf = mediaKind === "pdf"
   const isVideo = mediaKind === "video"
@@ -89,12 +92,7 @@ export default function MediaTheatreOverlay({
                     title={`PDF viewer: ${bookmark.title}`}
                   />
                 ) : isVideo ? (
-                  <video
-                    src={mediaUrl}
-                    controls
-                    autoPlay
-                    className="max-w-full max-h-full"
-                  />
+                  <TheatreVideo key={bookmark.media_url || bookmark.url} src={mediaUrl} onError={onVideoError} />
                 ) : (
                   <div className="text-center space-y-4">
                     <ExternalLink size={48} className="text-white/10 mx-auto" strokeWidth={1} />

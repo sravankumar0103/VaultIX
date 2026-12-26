@@ -1,4 +1,4 @@
-import { getMediaPathFromUrl, isMediaBucketUrl } from "@/lib/mediaStorage"
+import { getMediaLookupPath, isMediaBucketUrl } from "@/lib/mediaStorage"
 import { safeHttpUrl } from "@/lib/url"
 
 export const SIGNED_URL_TTL_SECONDS = 60 * 60
@@ -28,7 +28,7 @@ type Entry = { url: string | null; expiresAt: number; dueAt: number; failures: n
  */
 export function resolveFileUrl(mediaUrl: string | null | undefined, urls: MediaUrls): string | null {
   if (!isMediaBucketUrl(mediaUrl)) return safeHttpUrl(mediaUrl)
-  const path = getMediaPathFromUrl(mediaUrl)
+  const path = getMediaLookupPath(mediaUrl)
   return (path && urls.get(path)) || null
 }
 

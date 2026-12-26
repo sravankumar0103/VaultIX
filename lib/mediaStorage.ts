@@ -30,23 +30,23 @@ export function isMediaBucketUrl(url: string | null | undefined): boolean {
   }
 }
 
-export function getMediaPathFromUrl(url: string | null | undefined): string | null {
+// The object name in a stored address, for finding and signing a file only. Older names can hold
+// characters MEDIA_PATH_PATTERN refuses, so never delete or build a filter with this one.
+export function getMediaLookupPath(url: string | null | undefined): string | null {
   if (!url) return null
-  let pathname: string
   try {
-    pathname = new URL(url).pathname
+    const { pathname } = new URL(url)
+    if (!pathname.startsWith(MEDIA_PUBLIC_PREFIX)) return null
+    const path = decodeURIComponent(pathname.slice(MEDIA_PUBLIC_PREFIX.length))
+    return path && !path.includes("..") ? path : null
   } catch {
     return null
   }
-  if (!pathname.startsWith(MEDIA_PUBLIC_PREFIX)) return null
-  let path: string
-  try {
-    path = decodeURIComponent(pathname.slice(MEDIA_PUBLIC_PREFIX.length))
-  } catch {
-    return null
-  }
-  if (!path || path.includes("..") || path.includes("?") || path.includes("#")) return null
-  return MEDIA_PATH_PATTERN.test(path) ? path : null
+}
+
+export function getMediaPathFromUrl(url: string | null | undefined): string | null {
+  const path = getMediaLookupPath(url)
+  return path && MEDIA_PATH_PATTERN.test(path) ? path : null
 }
 
 export function validateMediaFile(file: FileLike): { ok: true; ext: string } | { ok: false; message: string } {

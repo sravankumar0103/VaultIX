@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import {
   MEDIA_MAX_BYTES,
   buildMediaObjectPath,
+  getMediaLookupPath,
   getMediaPathFromUrl,
   isMediaBucketUrl,
   validateMediaFile,
@@ -47,6 +48,21 @@ describe("isMediaBucketUrl", () => {
     expect(isMediaBucketUrl("blob:http://localhost:3000/abc")).toBe(false)
     expect(isMediaBucketUrl("nullable")).toBe(false)
     expect(isMediaBucketUrl(null)).toBe(false)
+  })
+})
+
+describe("getMediaLookupPath", () => {
+  it("also reads older names the strict pattern refuses", () => {
+    expect(getMediaLookupPath(`${B}slug-ab12.jpg%20(1)`)).toBe("slug-ab12.jpg (1)")
+    expect(getMediaLookupPath(`${B}u1/a.png?t=1`)).toBe("u1/a.png")
+    expect(getMediaPathFromUrl(`${B}slug-ab12.jpg%20(1)`)).toBeNull()
+  })
+  it("refuses an empty name, traversal, bad encoding and any other address", () => {
+    expect(getMediaLookupPath(B)).toBeNull()
+    expect(getMediaLookupPath(`${B}a/%2e%2e%2fx`)).toBeNull()
+    expect(getMediaLookupPath(`${B}%E0%A4%A.pdf`)).toBeNull()
+    expect(getMediaLookupPath("https://example.com/a.pdf")).toBeNull()
+    expect(getMediaLookupPath(null)).toBeNull()
   })
 })
 

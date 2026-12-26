@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { Bookmark } from "@/types/bookmark"
 import { ExternalLink, FileText, Play } from "lucide-react"
 import { getVideoThumbnailUrl, type MediaKind } from "@/lib/mediaType"
@@ -35,6 +35,14 @@ export default function MediaThumb({ bookmark, fileUrl: resolvedFileUrl, mediaKi
   const [fallbackLink, setFallbackLink] = useState<string | null>(null)
   // The image on screen has loaded once, so its own height holds the space
   const [hasLoaded, setHasLoaded] = useState(false)
+
+  // An image that failed (a dropped connection, say) gets one new try each time the browser is back online
+  useEffect(() => {
+    if (!failedSrc) return
+    const retry = () => setFailedSrc(null)
+    window.addEventListener("online", retry)
+    return () => window.removeEventListener("online", retry)
+  }, [failedSrc])
 
   const { fileUrl, linkUrl, directVideoUrl, thumbLinkUrl, hasVisual } = resolveMedia(bookmark, resolvedFileUrl)
   const useFallbackThumb = thumbLinkUrl !== null && fallbackLink === thumbLinkUrl

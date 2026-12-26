@@ -65,12 +65,18 @@ export type Theatre = {
   source: string | null
   url: string | null
   kind: "pdf" | "video" | null
+  /** Set when this address stopped playing. */
+  failed?: boolean
 }
 
-/** Keeps the address an open theatre started with, so a renewed one never restarts a video or PDF. */
+/**
+ * Keeps the address an open theatre started with, so a renewed one never restarts a video or PDF.
+ * Only an address that failed is replaced, and only by a different one.
+ */
 export function holdTheatre(open: Theatre | null, latest: Theatre): Theatre {
   if (!open || open.source !== latest.source) return latest
-  return open.url || !latest.url ? open : latest
+  if (!latest.url) return open
+  return !open.url || (open.failed && latest.url !== open.url) ? latest : open
 }
 
 /** Favicon for a saved link: the app icon for VaultIX or localhost, else Google's favicon service. */
