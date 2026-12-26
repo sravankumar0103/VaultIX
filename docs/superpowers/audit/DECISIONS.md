@@ -1,6 +1,6 @@
 # VaultIX cleanup: owner decisions and live-schema facts
 
-**Status:** live. Updated 25 Nov 2026. Branch `codebase-cleanup`.
+**Status:** historical record. Rulings of 25 Nov 2026; live-schema facts as exported on 26 Nov 2026 (the "Gate A export results" answer most of "Still unknown"). The cleanup was merged on 27 Nov 2026; whether any SQL file has been applied since is not confirmed. Open work is in [TODO.md](../TODO.md).
 This file records what the owner decided and what the live Supabase database actually contains.
 `AUDIT.md` holds the findings (V-xxx); this file holds the rulings on them.
 

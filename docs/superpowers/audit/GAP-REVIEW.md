@@ -1,6 +1,6 @@
 # VaultIX audit: gap review changelog
 
-**Status:** live. 25 Nov 2026, branch `codebase-cleanup`.
+**Status:** historical. 25 Nov 2026, branch `codebase-cleanup`, before the cleanup. Open work is in [TODO.md](../TODO.md).
 
 This review checked `AUDIT.md` (V-001 to V-095) against every file under `app/`, `components/`, `lib/` and `types/`, against the config and SQL files, and against the live-schema facts in `DECISIONS.md` §2.
 

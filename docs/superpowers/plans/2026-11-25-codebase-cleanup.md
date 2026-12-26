@@ -1,6 +1,6 @@
 # VaultIX codebase cleanup: security, data integrity, bugs, dead code, types and lint
 
-**Status:** written 25 Nov 2026 against `177433b` (branch `codebase-cleanup`). Not started. One file by the owner's choice: decisions, audit and work together. Self-reviewed (see the end).
+**Status:** written 25 Nov 2026 against `177433b` (branch `codebase-cleanup`). One file by the owner's choice: decisions, audit and work together. Self-reviewed (see the end). **Executed** on 26 Nov 2026 (Task 29 dropped as redundant; see the [Run log](#run-log)), merged into `main` in PR #1 on 27 Nov 2026 and deployed. Browser checks, the final whole-branch review, the security-auditor pass and the simplify pass were skipped. The step checkboxes below were not ticked as the work was done; open work is in [../TODO.md](../TODO.md).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use `superpowers:subagent-driven-development` (via `/run-plan docs/superpowers/plans/2026-11-25-codebase-cleanup.md`). The main session only orchestrates: it dispatches each task to the agent named in "Task dispatch" with an explicit `subagent_type`, `model` **and `effort`** (agent frontmatter is not trusted), runs the task's checks itself, then dispatches the named reviewer. Tasks in one wave run **in parallel** in one checkout, one lane each, **but never more than 5 agents at the same time** (owner's laptop limit; see "Concurrency cap"); waves run in order. Steps use checkbox (`- [ ]`) syntax.
 

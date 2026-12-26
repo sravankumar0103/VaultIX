@@ -1,5 +1,7 @@
 # VaultIX audit: consolidated findings
 
+**Status:** historical. The findings below describe the code as of 25 Nov 2026, **before** the cleanup. See the [cleanup plan](../plans/2026-11-25-codebase-cleanup.md) for how each was handled and [TODO.md](../TODO.md) for what is left.
+
 Last verified: 25 Nov 2026, branch `codebase-cleanup` @ `177433b`. Read-only audit: no project source file was changed. This file is the single source of truth; it merges `01-landing-auth-theme.md` (LA), `02-dashboard-bookmarks.md` (DB), `03-api-email-account-db.md` (API, OOS) and `04-cross-cutting.md` (CC). The live Supabase schema was not available during the audit; the gap review (25 Nov 2026) applied the live-schema facts in `DECISIONS.md` §2, added V-096 to V-104 and revised entries in place (each marked "Revised 25 Nov 2026 (gap review)"; changelog in `GAP-REVIEW.md`). Findings that still depend on `bookmarks` RLS, Storage policies or indexes stay Suspected. The committed webhook secret's value is deliberately never written in this file.
 
 ## Contents
