@@ -84,6 +84,7 @@ lib/
   useBookmarks.ts       load, create, edit, delete, archive, Realtime
   bookmarkMutations.ts  database and Storage writes, scoped by user id
   bookmarkInput.ts filterBookmarks.ts realtimeBookmarks.ts viewPreferences.ts
+  mediaUrlStore.ts useMediaUrls.ts  signed links for private files, reused until close to expiry
   mediaStorage.ts mediaType.ts url.ts formatDate.ts ixEngine.ts analyticsWindow.ts
   themePreferences.ts navItems.ts env.ts requestLocks.ts mailer.ts accountEmails.ts
   useDialog.ts useToast.ts useMediaQuery.ts useLogout.ts
@@ -185,7 +186,7 @@ DashboardLayout
 - **Browser storage keys**: `localStorage`: `vaultix-returning-user`, `vaultix-last-user-id`, `vaultix-default-theme`, `vaultix-view-mode`, `vaultix-sort-mode`, legacy `vaultix-theme`. `sessionStorage`: `vaultix-session-theme`, `vaultix-account-deleted-notice`, `vaultix-auto-signin-attempted`, `vaultix_welcome_checked_<id>`, `vaultix_welcome_pending_<id>`.
 - **Server calls from the browser**: the four routes other than `account-deleted`. Everything else goes from the browser to Supabase directly.
 
-Browser Supabase calls: `auth.getSession/getUser/refreshSession/onAuthStateChange/updateUser/signOut/signInWithOAuth`; `from("bookmarks")` select, insert, update, delete; `storage.from("media")` upload, getPublicUrl, remove; Realtime `postgres_changes`. The browser no longer writes `complaints`. No `.rpc(` calls.
+Browser Supabase calls: `auth.getSession/getUser/refreshSession/onAuthStateChange/updateUser/signOut/signInWithOAuth`; `from("bookmarks")` select, insert, update, delete; `storage.from("media")` upload, getPublicUrl (only to build the stored `media_url`), createSignedUrls, remove; Realtime `postgres_changes`. The browser no longer writes `complaints`. No `.rpc(` calls.
 
 ## 7. Flows, step by step
 
@@ -233,7 +234,7 @@ Browser Supabase calls: `auth.getSession/getUser/refreshSession/onAuthStateChang
 - **Actions** are disabled while a new row is still saving.
 - **Card** (`resolveMedia`): the media kind comes from the stored file's extension. A PDF or video (uploaded, or a direct video link) opens the full-screen theatre; an image or other link opens in a new tab. YouTube and Vimeo links show a thumbnail. The title opens the saved link. Only http(s) addresses are used in `src` and `href`.
 
-**File privacy (being added on this branch, 27 Dec 2026):**
+**File privacy (code on branch `project-notes`, 27 Dec 2026; not merged, C5 not confirmed applied):**
 
 - New uploads are stored as `<userId>/<uuid>.<ext>`; older files keep their flat names.
 - Files are shown through signed URLs that expire.
@@ -308,7 +309,7 @@ RLS is on with four owner-scoped policies (select, insert, update, delete).
 
 ### Storage bucket `media`
 
-10 MB file size limit, no MIME restriction. Object names: flat `<slug>-<8 characters>.<ext>` for existing files; per-user names with the privacy change (7.6). The exported bucket settings and policies are in `audit/DECISIONS.md`; C4 adds an owner-only DELETE policy, and C5 makes reading and uploading owner-only and the bucket private. Neither is confirmed applied.
+10 MB file size limit, no MIME restriction. Object names: flat `<slug>-<8 characters>.<ext>` for existing files; `<userId>/<uuid>.<ext>` for new uploads (7.6). The exported bucket settings and policies are in `audit/DECISIONS.md`; C4 adds an owner-only DELETE policy, and C5 makes reading and uploading owner-only and the bucket private. Neither is confirmed applied.
 
 ### Auth metadata
 
@@ -328,7 +329,7 @@ There is no `profiles` table.
 | `20261125_02_user_foreign_keys.sql` (C2) | cascading foreign keys |
 | `20261125_03_account_deleted_webhook_vault.sql` (C3) | webhook function and trigger, secret and URL from Vault |
 | `20261125_04_bookmarks_complaints_hardening.sql` (C4) | constraints, indexes, grants, policy text, storage DELETE policy |
-| `20261125_05_private_media_bucket.sql` (C5) | file privacy, being added (7.6) |
+| `20261125_05_private_media_bucket.sql` (C5) | owner-only reading and uploading, private bucket (7.6) |
 
 There is no C1: the live `bookmarks` RLS was already correct. Live database also has: functions `update_updated_at` and `rls_auto_enable`, extensions `pg_net` and `supabase_vault`, and `bookmarks` in the `supabase_realtime` publication. The PostgREST max-rows value is not recorded.
 
@@ -365,7 +366,7 @@ Status on 27 Dec 2026, branch `project-notes` @ `87888ab`.
 |---|---|---|
 | Lint | `npm run lint` | 0 problems |
 | Type check | `npm run typecheck` | clean |
-| Tests | `npm test` | 174 tests in 26 files pass |
+| Tests | `npm test` | 202 tests in 27 files pass |
 | Build | `npm run build` | passes |
 | Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities |
 | Dependency audit, all | `npm audit` | 3 development-only (1 moderate, 2 critical), in the vitest 3 chain |
